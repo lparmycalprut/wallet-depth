@@ -1,5 +1,15 @@
 # Kegiatan
 
+## 2026-11-30 — FEE PRINTER: aturan baru (fee/active ≥ 1×, tanpa batas volatility, net > 0)
+
+Permintaan user: fee/active TVL cukup 1 × volatility, batas atas volatility 3 % dihapus, dan net deposit cukup positif (bukan ≥ $10.000).
+
+- `FLOW_FEE_ACTIVE_TVL_MULT` 2,0 → 1,0. `FLOW_MAX_VOLATILITY` dihapus. `FLOW_MIN_NET_DEPOSITS` 10.000 → 0 dengan syarat `net > 0`.
+- Batas bawah volatility 0,01 % tetap (di bawah itu tidak terukur). Tanpa batas ini, pool dengan volatility 0 lolos trivial.
+- Selisih fee/volume ≤ 0,25, blokir keamanan, dan urutan fee/active ÷ volatility tidak berubah.
+- Hasil pada snapshot 20 pool (30 Nov): hanya SIDOOR-SOL yang lolos. Tabel FEE PRINTER dan caption UI ikut berubah.
+- Tes: `tests/test_pool_flow.py` (FeePrinterRuleTest), `tests/test_pool_flow_app.py` (AppMainTest, FeePrinterTableTest). Pool-flow 98 lolos.
+
 ## 2026-11-25 — RINGKASAN: sembunyikan net deposit minus
 
 Permintaan user: pool dengan net deposit negatif tidak ditampilkan. Berlaku untuk pool SELISIH BESAR di RINGKASAN. FEE PRINTER sudah mensyaratkan net ≥ $10.000.
