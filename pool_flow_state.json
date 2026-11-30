@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 464,
+    "next_no": 465,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 93,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -39,18 +39,10 @@
       "HKfE9AfRahft9ZLzGPeigNSGb19FqeauucUuqnAw2Fae": 330,
       "5zXu4FATpAK1fEfReQYCUuxAydo4eUTLEpeYAPuzWzbn": 462,
       "xg71xrhn7MEj5akrZGteuYeiTLbBzyNCpBn69bRYd5a": 285,
-      "7G7ZbHSus9n4QmTcMNHiMGxVcP6ykbj6ejyuQ7eLk2Rg": 463
+      "7G7ZbHSus9n4QmTcMNHiMGxVcP6ykbj6ejyuQ7eLk2Rg": 464
     }
   },
   "alerts": [
-    {
-      "no": 164,
-      "kind": "summary",
-      "at": "2026-11-25T21:07:21Z",
-      "pools": [
-        "HKfE9AfRahft9ZLzGPeigNSGb19FqeauucUuqnAw2Fae"
-      ]
-    },
     {
       "no": 165,
       "kind": "summary",
@@ -2580,6 +2572,14 @@
       "no": 463,
       "kind": "summary",
       "at": "2026-11-30T00:52:15Z",
+      "pools": [
+        "7G7ZbHSus9n4QmTcMNHiMGxVcP6ykbj6ejyuQ7eLk2Rg"
+      ]
+    },
+    {
+      "no": 464,
+      "kind": "summary",
+      "at": "2026-11-30T01:07:19Z",
       "pools": [
         "7G7ZbHSus9n4QmTcMNHiMGxVcP6ykbj6ejyuQ7eLk2Rg"
       ]
