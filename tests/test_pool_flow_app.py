@@ -16,7 +16,7 @@ from tests.test_pool_flow import _fp  # noqa: E402
 
 FEE_A = _fp("A" * 44, fa=8.0, vol=2.0, net=25_000.0, symbol="ALPHA", mint="A" * 44)  # rasio 4
 FEE_B = _fp("B" * 44, fa=6.0, vol=3.0, net=10_000.0, symbol="BETA", mint="B" * 44)   # rasio 2
-OUT_OF_RULE = _fp("O" * 44, fa=30.0, vol=6.0, net=50_000.0, symbol="OUTX", mint="O" * 44)  # vol > 3
+OUT_OF_RULE = _fp("O" * 44, fa=5.0, vol=6.0, net=50_000.0, symbol="OUTX", mint="O" * 44)  # fee/active 5 % < 1 × vol 6 %
 LISTING = [FEE_A, FEE_B, OUT_OF_RULE]
 
 
@@ -135,9 +135,9 @@ class AppMainTest(unittest.TestCase):
         self.assertIn("Timeframe 24H", captions)
         self.assertNotIn("12H", captions)
         markdown = " ".join(str(m.value) for m in at.markdown)
-        self.assertIn("volatility 0,01–3 %", markdown)
-        self.assertIn("fee/active TVL ≥ 2 × volatility", markdown)
-        self.assertIn("net deposit ≥ $10.000", markdown)
+        self.assertIn("volatility ≥ 0,01 %", markdown)
+        self.assertIn("fee/active TVL ≥ 1 × volatility", markdown)
+        self.assertIn("net deposit > 0", markdown)
 
     def test_tombol_copy_ca_tepat_di_samping_hawkfi(self):
         at = self._scan()

@@ -352,8 +352,9 @@ class FeePrinterRuleTest(unittest.TestCase):
     def test_volatility_3_persen_lolos(self):
         self.assertTrue(self._ok(fa=6.0, vol=3.0))
 
-    def test_volatility_di_atas_3_persen_tidak_lolos(self):
-        self.assertFalse(self._ok(fa=20.0, vol=3.01))
+    def test_volatility_di_atas_3_persen_lolos_tanpa_batas_atas(self):
+        """Batas atas volatility 3 % dihapus (permintaan user, 2026-11-30)."""
+        self.assertTrue(self._ok(fa=20.0, vol=3.01))
 
     def test_volatility_0_01_persen_masih_terukur(self):
         self.assertTrue(self._ok(fa=0.02, vol=0.01))
@@ -364,17 +365,18 @@ class FeePrinterRuleTest(unittest.TestCase):
     def test_volatility_nol_tidak_lolos(self):
         self.assertFalse(self._ok(fa=5.0, vol=0.0))
 
-    def test_fee_active_tepat_2x_volatility_lolos(self):
-        self.assertTrue(self._ok(fa=4.0, vol=2.0))
+    def test_fee_active_tepat_1x_volatility_lolos(self):
+        self.assertTrue(self._ok(fa=2.0, vol=2.0))
 
-    def test_fee_active_di_bawah_2x_volatility_tidak_lolos(self):
-        self.assertFalse(self._ok(fa=3.99, vol=2.0))
+    def test_fee_active_di_bawah_1x_volatility_tidak_lolos(self):
+        self.assertFalse(self._ok(fa=1.99, vol=2.0))
 
-    def test_net_deposit_tepat_10000_lolos(self):
-        self.assertTrue(self._ok(fa=8.0, vol=2.0, net=10_000.0))
+    def test_net_deposit_positif_kecil_lolos(self):
+        """Net deposit harus positif (> 0), minimum $10.000 dihapus (permintaan user, 2026-11-30)."""
+        self.assertTrue(self._ok(fa=8.0, vol=2.0, net=0.01))
 
-    def test_net_deposit_di_bawah_10000_tidak_lolos(self):
-        self.assertFalse(self._ok(fa=8.0, vol=2.0, net=9_999.99))
+    def test_net_deposit_nol_tidak_lolos(self):
+        self.assertFalse(self._ok(fa=8.0, vol=2.0, net=0.0))
 
     def test_net_deposit_negatif_tidak_lolos(self):
         self.assertFalse(self._ok(fa=8.0, vol=2.0, net=-7_708.0))
@@ -424,7 +426,7 @@ class FeePrinterOrderTest(unittest.TestCase):
 
     def test_summary_hanya_pool_fee_printer_dengan_label(self):
         ok = _fp("S" * 44, fa=8.0, vol=2.0, symbol="OKK")
-        low_fee = _fp("L" * 44, fa=3.0, vol=2.0, symbol="LOW")
+        low_fee = _fp("L" * 44, fa=1.5, vol=2.0, symbol="LOW")  # di bawah 1 × volatility
         result = _scan([low_fee, ok])
         entries = pf.summary_rows(result)
         self.assertEqual([(row["symbol"], label) for row, label in entries],

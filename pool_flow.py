@@ -4,7 +4,7 @@
 FEE PRINTER (permintaan user, 2026-11-24):
 - Listing Meteora pool-discovery, timeframe 24h, kategori top, dengan filter server
   (``flow_server_filter``, curl user) dan dua batas waktu yang dihitung ulang tiap scan.
-- Syarat lokal: volatility 0,01–3 %, fee/active TVL ≥ 2 × volatility, net deposit ≥ 10.000 USD,
+- Syarat lokal: volatility ≥ 0,01 % (tidak ada batas atas), fee/active TVL ≥ 1 × volatility, net deposit > 0,
   dan fee/volume − tarif dasar ≤ 0,25 poin persentase (permintaan user, 2026-11-25).
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
 - Urutan: fee/active TVL ÷ volatility terbesar dulu.
@@ -33,9 +33,9 @@ FLOW_CATEGORY = "top"  # kategori top (curl user, 2026-11-24)
 
 # FEE PRINTER (permintaan user, 2026-11-24). Syarat lokal, di luar filter server:
 FLOW_VOLATILITY_MEASURABLE_MIN = 0.01  # % — di bawah ini dianggap tidak terukur
-FLOW_MAX_VOLATILITY = 3.0  # % — volatility maksimal (inklusif)
-FLOW_FEE_ACTIVE_TVL_MULT = 2.0  # fee/active TVL ≥ 2 × volatility (inklusif)
-FLOW_MIN_NET_DEPOSITS = 10_000.0  # USD — net deposit minimal (inklusif)
+# Batas atas volatility (3 %) dihapus 2026-11-30 (permintaan user); volatility di bawah 0,01 % tetap dianggap tidak terukur.
+FLOW_FEE_ACTIVE_TVL_MULT = 1.0  # fee/active TVL ≥ 1 × volatility (inklusif), dari 2× (2026-11-30)
+FLOW_MIN_NET_DEPOSITS = 0.0  # USD — net deposit harus positif (> 0), dari ≥ 10.000 (2026-11-30)
 FLOW_MAX_FEE_VOLUME_EXCESS = 0.25  # poin persentase — fee/volume − tarif dasar maksimal (inklusif)
 
 # Filter server (curl user, 2026-11-24). Dua batas waktu dihitung ulang tiap scan (lihat flow_server_filter).
@@ -439,9 +439,9 @@ def fee_volume_excess(item: dict):
 def fee_printer_ok(item: dict) -> bool:
     """Syarat FEE PRINTER (permintaan user, 2026-11-24, selisih fee/volume ditambah 2026-11-25), inklusif:
 
-    - volatility 0,01 % sampai 3 % (di bawah 0,01 % dianggap tidak terukur),
-    - fee/active TVL ≥ 2 × volatility,
-    - net deposit ≥ +10.000 USD,
+    - volatility ≥ 0,01 % (di bawah itu dianggap tidak terukur; tidak ada batas atas),
+    - fee/active TVL ≥ 1 × volatility,
+    - net deposit > 0 USD,
     - fee/volume − tarif dasar ≤ 0,25 poin persentase.
     Pool tanpa salah satu nilai ini tidak lolos.
     """
@@ -450,9 +450,9 @@ def fee_printer_ok(item: dict) -> bool:
     net = item.get("net_deposits")
     if vol is None or fee_active is None or net is None:
         return False
-    if not (FLOW_VOLATILITY_MEASURABLE_MIN <= vol <= FLOW_MAX_VOLATILITY):
+    if vol < FLOW_VOLATILITY_MEASURABLE_MIN:
         return False
-    if not (fee_active >= FLOW_FEE_ACTIVE_TVL_MULT * vol and net >= FLOW_MIN_NET_DEPOSITS):
+    if not (fee_active >= FLOW_FEE_ACTIVE_TVL_MULT * vol and net > FLOW_MIN_NET_DEPOSITS):
         return False
     excess = fee_volume_excess(item)
     return excess is not None and excess <= FLOW_MAX_FEE_VOLUME_EXCESS
