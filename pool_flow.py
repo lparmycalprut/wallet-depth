@@ -4,10 +4,10 @@
 FEE PRINTER (permintaan user, 2026-11-24):
 - Listing Meteora pool-discovery, timeframe 24h, kategori top, dengan filter server
   (``flow_server_filter``, curl user) dan dua batas waktu yang dihitung ulang tiap scan.
-- Syarat lokal: volatility ≥ 0,01 % (tidak ada batas atas), fee/active TVL ≥ 1 × volatility, net deposit > 0,
-  dan fee/volume − tarif dasar ≤ 0,25 poin persentase (permintaan user, 2026-11-25).
+- Syarat lokal (sejak 2026-11-30, hanya fee/volume): fee/volume − tarif dasar ≤ 0,25 poin persentase,
+  dan net deposit tidak negatif (net kosong tidak dihitung negatif).
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
-- Urutan: fee/active TVL ÷ volatility terbesar dulu.
+- Urutan: selisih fee/volume terkecil dulu.
 - Alert Telegram (tiap 15 menit): RINGKASAN, atau heartbeat bila tidak ada pool.
 """
 from __future__ import annotations
@@ -31,11 +31,7 @@ USER_AGENT = "Mozilla/5.0 (wallet-depth-pool-flow)"
 FLOW_TIMEFRAME = "24h"  # listing 24 jam (curl user, 2026-11-24)
 FLOW_CATEGORY = "top"  # kategori top (curl user, 2026-11-24)
 
-# FEE PRINTER (permintaan user, 2026-11-24). Syarat lokal, di luar filter server:
-FLOW_VOLATILITY_MEASURABLE_MIN = 0.01  # % — di bawah ini dianggap tidak terukur
-# Batas atas volatility (3 %) dihapus 2026-11-30 (permintaan user); volatility di bawah 0,01 % tetap dianggap tidak terukur.
-FLOW_FEE_ACTIVE_TVL_MULT = 1.0  # fee/active TVL ≥ 1 × volatility (inklusif), dari 2× (2026-11-30)
-FLOW_MIN_NET_DEPOSITS = 0.0  # USD — net deposit harus positif (> 0), dari ≥ 10.000 (2026-11-30)
+# FEE PRINTER (permintaan user, 2026-11-24; sejak 2026-11-30 hanya fee/volume). Syarat lokal, di luar filter server:
 FLOW_MAX_FEE_VOLUME_EXCESS = 0.25  # poin persentase — fee/volume − tarif dasar maksimal (inklusif)
 
 # Filter server (curl user, 2026-11-24). Dua batas waktu dihitung ulang tiap scan (lihat flow_server_filter).
@@ -291,7 +287,7 @@ def security_checks(row: dict) -> tuple[list[str], list[str]]:
 def evaluate_pool(row: dict) -> dict:
     """Ambil field tampilan satu baris pool dan terapkan cek keamanan.
 
-    Filter FEE PRINTER (volatility, fee/active TVL, net deposit) dicek di ``fee_printer_rows``.
+    Filter FEE PRINTER (fee/volume, net deposit) dicek di ``fee_printer_ok``.
     Di sini pool hanya gagal bila kena blokir keamanan (``reasons`` berisi ``keamanan: …``).
     Peringatan tetap tampil sebagai label.
     """
@@ -399,18 +395,6 @@ def avg_fee_tvl_ratio(result: dict):
     return avg / tvl
 
 
-def fee_active_per_volatility(item: dict):
-    """Fee/active TVL ÷ volatility. Dasar urutan FEE PRINTER (permintaan user, 2026-11-24).
-
-    ``None`` bila salah satu tidak ada atau volatility ≤ 0.
-    """
-    fee_active = item.get("fee_active_tvl")
-    vol = item.get("volatility")
-    if fee_active is None or vol is None or vol <= 0:
-        return None
-    return fee_active / vol
-
-
 def fee_volume_pct(item: dict):
     """Fee/volume (%) = fee 24H ÷ volume 24H × 100 (tarif fee efektif per dolar yang diperdagangkan).
 
@@ -437,34 +421,26 @@ def fee_volume_excess(item: dict):
 
 
 def fee_printer_ok(item: dict) -> bool:
-    """Syarat FEE PRINTER (permintaan user, 2026-11-24, selisih fee/volume ditambah 2026-11-25), inklusif:
+    """Syarat FEE PRINTER (permintaan user, 2026-11-30: hanya fee/volume), inklusif:
 
-    - volatility ≥ 0,01 % (di bawah itu dianggap tidak terukur; tidak ada batas atas),
-    - fee/active TVL ≥ 1 × volatility,
-    - net deposit > 0 USD,
-    - fee/volume − tarif dasar ≤ 0,25 poin persentase.
-    Pool tanpa salah satu nilai ini tidak lolos.
+    - fee/volume − tarif dasar ≤ 0,25 poin persentase (data fee/volume kurang berarti gugur),
+    - net deposit tidak negatif (net kosong tidak dihitung negatif).
+    Keamanan dicek di ``evaluate_pool`` (``passing``), bukan di sini.
     """
-    vol = item.get("volatility")
-    fee_active = item.get("fee_active_tvl")
-    net = item.get("net_deposits")
-    if vol is None or fee_active is None or net is None:
-        return False
-    if vol < FLOW_VOLATILITY_MEASURABLE_MIN:
-        return False
-    if not (fee_active >= FLOW_FEE_ACTIVE_TVL_MULT * vol and net > FLOW_MIN_NET_DEPOSITS):
-        return False
     excess = fee_volume_excess(item)
-    return excess is not None and excess <= FLOW_MAX_FEE_VOLUME_EXCESS
+    if excess is None or excess > FLOW_MAX_FEE_VOLUME_EXCESS:
+        return False
+    net = item.get("net_deposits")
+    return net is None or net >= 0
 
 
 def fee_printer_rows(passing: list) -> list:
-    """Pool FEE PRINTER: lolos ``fee_printer_ok``, urut fee/active TVL ÷ volatility terbesar dulu.
+    """Pool FEE PRINTER: lolos ``fee_printer_ok``, urut selisih fee/volume terkecil dulu.
 
     Seri: urutan listing (sort stabil).
     """
     rows = [item for item in passing if fee_printer_ok(item)]
-    return sorted(rows, key=lambda item: -(fee_active_per_volatility(item) or 0.0))
+    return sorted(rows, key=fee_volume_excess)
 
 
 def summary_rows(result: dict) -> list:
@@ -634,7 +610,7 @@ def alert_link_lines(mint: str, pool: str) -> list[str]:
 def summary_alert_text(no: int, entries: list, seen: dict) -> str:
     """Alert Telegram RINGKASAN: pool dari tabel FEE PRINTER, satu blok per pool.
 
-    Tiap blok: nama, label asal tabel, tag baru/sudah pernah, fee/TVL dan volatility, peringatan, tautan.
+    Tiap blok: nama, label asal tabel, tag baru/sudah pernah, fee/volume dan selisih, peringatan, tautan.
     ``entries`` = hasil ``summary_rows`` (row, label). ``seen`` = ``best_alert.last_no`` sebelum alert ini.
     """
     lines = [
@@ -649,9 +625,8 @@ def summary_alert_text(no: int, entries: list, seen: dict) -> str:
         name = row.get("pool_name") or pool[:6]
         lines.append("")
         lines.append(f"<b>{_h(row['symbol'])}</b> · {_h(name)}  [{_h(label)}]  {tag}")
-        ratio = fee_active_per_volatility(row)
-        lines.append(f"📊 fee/active TVL {fmt_pct2(row.get('fee_active_tvl'))} · volatility {fmt_pct2(row.get('volatility'))}"
-                     f" · net {fmt_usd(row.get('net_deposits'))} · fee/active ÷ volatility {fmt_times_plain(ratio)}")
+        lines.append(f"📊 fee/volume {fmt_pct2(fee_volume_pct(row))} · selisih {fmt_pct2(fee_volume_excess(row))}"
+                     f" · net {fmt_usd(row.get('net_deposits'))}")
         if row.get("warnings"):
             lines.append("⚠️ Peringatan keamanan: " + _h("; ".join(row["warnings"])))
         lines.extend(alert_link_lines(row.get("mint") or "", pool))

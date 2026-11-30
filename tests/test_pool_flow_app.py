@@ -14,9 +14,11 @@ sys.path.insert(0, str(ROOT))
 import pool_flow as pf  # noqa: E402
 from tests.test_pool_flow import _fp  # noqa: E402
 
-FEE_A = _fp("A" * 44, fa=8.0, vol=2.0, net=25_000.0, symbol="ALPHA", mint="A" * 44)  # rasio 4
-FEE_B = _fp("B" * 44, fa=6.0, vol=3.0, net=10_000.0, symbol="BETA", mint="B" * 44)   # rasio 2
-OUT_OF_RULE = _fp("O" * 44, fa=5.0, vol=6.0, net=50_000.0, symbol="OUTX", mint="O" * 44)  # fee/active 5 % < 1 × vol 6 %
+FEE_A = _fp("A" * 44, fa=8.0, vol=2.0, net=25_000.0, symbol="ALPHA", mint="A" * 44)  # selisih 0,00
+FEE_B = _fp("B" * 44, fa=6.0, vol=3.0, net=10_000.0, symbol="BETA", mint="B" * 44)   # selisih 0,00
+# Selisih +0,50 (di atas 0,25) dan net negatif: tidak masuk FEE PRINTER, dan RINGKASAN menyembunyikannya.
+OUT_OF_RULE = _fp("O" * 44, fa=5.0, vol=6.0, net=-50_000.0, symbol="OUTX", mint="O" * 44)
+OUT_OF_RULE["fee"] = OUT_OF_RULE["volume"] * 2.5 / 100.0
 LISTING = [FEE_A, FEE_B, OUT_OF_RULE]
 
 
@@ -29,9 +31,10 @@ class FeePrinterTableTest(unittest.TestCase):
         import pool_flow_ui as ui
         html = ui._fee_printer_table_html(pf.fee_printer_rows(_scan_result()["passing"]))
         header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
-        for title in ("Fee/volume", "Volatility", "Fee/active TVL", "Net deposit",
-                      "Fee/active TVL ÷ volatility", "Volume 24H (pool)"):
+        for title in ("Fee/volume", "Selisih fee/volume − tarif", "Net deposit", "Volume 24H (pool)"):
             self.assertIn(title, header)
+        for title in ("Volatility", "Fee/active TVL", "Fee/active TVL ÷ volatility"):
+            self.assertNotIn(title, header)
         for title in ("Volume 12H", "Fee/TVL ÷ volatility", "Selisih fee/TVL", "Volatility 4H",
                       "Fee/TVL 4H", "Keseimbangan"):
             self.assertNotIn(title, header)
@@ -39,16 +42,14 @@ class FeePrinterTableTest(unittest.TestCase):
     def test_nilai_tampil_dengan_format_koma_dan_ringkas(self):
         import pool_flow_ui as ui
         html = ui._fee_printer_table_html(pf.fee_printer_rows(_scan_result()["passing"]))
-        self.assertIn(">2,00%</td>", html)        # volatility ALPHA
-        self.assertIn(">8,00%</td>", html)        # fee/active TVL ALPHA
+        self.assertIn(">0,00%</td>", html)        # selisih ALPHA
         self.assertIn(">$25K</td>", html)         # net deposit ALPHA
-        self.assertIn(">4,00</td>", html)         # rasio ALPHA
-        self.assertIn(">2,00</td>", html)         # rasio BETA
+        self.assertIn(">$10K</td>", html)         # net deposit BETA
 
-    def test_urut_rasio_terbesar_dulu_di_tabel(self):
+    def test_urut_listing_saat_selisih_sama(self):
         import pool_flow_ui as ui
         html = ui._fee_printer_table_html(pf.fee_printer_rows(_scan_result()["passing"]))
-        self.assertLess(html.index("ALPHA"), html.index("BETA"))  # 4 sebelum 2
+        self.assertLess(html.index("ALPHA"), html.index("BETA"))  # selisih sama (0,00): urutan listing
 
     def test_pool_teratas_diberi_warna_kuning_tanpa_emoji(self):
         import pool_flow_ui as ui
@@ -135,9 +136,8 @@ class AppMainTest(unittest.TestCase):
         self.assertIn("Timeframe 24H", captions)
         self.assertNotIn("12H", captions)
         markdown = " ".join(str(m.value) for m in at.markdown)
-        self.assertIn("volatility ≥ 0,01 %", markdown)
-        self.assertIn("fee/active TVL ≥ 1 × volatility", markdown)
-        self.assertIn("net deposit > 0", markdown)
+        self.assertIn("fee/volume − tarif dasar ≤ 0,25", markdown)
+        self.assertIn("net deposit tidak negatif", markdown)
 
     def test_tombol_copy_ca_tepat_di_samping_hawkfi(self):
         at = self._scan()
@@ -220,8 +220,9 @@ class SummaryTableColumnsTest(unittest.TestCase):
         rows = pf.summary_rows(_scan_result())
         html = ui._summary_table_html(rows)
         header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
-        for title in ("Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit", "Fee/active TVL ÷ volatility", "Peringatan keamanan"):
+        for title in ("Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit", "Peringatan keamanan"):
             self.assertIn(title, header)
+        self.assertNotIn("Fee/active TVL ÷ volatility", header)
         self.assertIn(">2%</td>", html)        # fee tier ALPHA
         self.assertIn(">2,00%</td>", html)     # fee/volume ALPHA (fee_pct 2 → 2,00 %)
         self.assertIn(">$25K</td>", html)      # net deposit ALPHA

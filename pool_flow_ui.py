@@ -23,9 +23,8 @@ FEE_PRINTER_TITLE_CLASS = "fee-printer-title"  # judul FEE PRINTER: hijau tua me
 SLOW_FEE_PRINTER_BORDER = "rgba(59,130,246,.85)"
 DEFAULT_BORDER = "rgba(128,128,128,.35)"
 
-TABLE_HEADERS = ["Token / pool", "TVL", "Fee tier", "Fee/volume",
-                 "Volatility", "Fee/TVL", "Fee/active TVL", "Net deposit",
-                 "Fee/active TVL ÷ volatility", "Avg volume/menit (pool)",
+TABLE_HEADERS = ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif",
+                 "Fee/TVL", "Net deposit", "Avg volume/menit (pool)",
                  "Avg volume/menit ÷ TVL", "Avg fee/menit ÷ TVL",
                  "Volume 24H (pool)", "Peringatan keamanan"]
 
@@ -34,7 +33,7 @@ def _filter_caption() -> str:
             "market cap ≥ $20.000 · holders ≥ 1.500 · TVL ≥ $30.000 · active TVL ≥ $10.000 · "
             "fee/TVL ≥ 1 · fee ≥ 0.5% · pool dibuat ≥ 24 jam lalu · "
             "tanpa konsentrasi/kepemilikan tunggal tinggi · "
-            "FEE PRINTER: volatility ≥ 0,01% · fee/active TVL ≥ 1 × volatility · net deposit > 0 · fee/volume − tarif dasar ≤ 0,25.")
+            "FEE PRINTER: fee/volume − tarif dasar ≤ 0,25 · net deposit tidak negatif.")
 
 
 def _render_scan_result(result: dict) -> None:
@@ -62,14 +61,13 @@ def _render_scan_result(result: dict) -> None:
     top = pf.most_crowded(result)
     top_pool = top["pool"] if top else None
     st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
-    st.markdown(f"*· {len(rows)} pool · volatility ≥ 0,01 % · fee/active TVL ≥ 1 × volatility · "
-                f"net deposit > 0 · fee/volume − tarif dasar ≤ 0,25 · urut fee/active TVL ÷ volatility terbesar dulu*")
+    st.markdown(f"*· {len(rows)} pool · fee/volume − tarif dasar ≤ 0,25 · net deposit tidak negatif · "
+                f"urut selisih terkecil dulu*")
     _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
                        accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
 
 
 SUMMARY_HEADERS = ["Token / pool", "Asal tabel", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit",
-                   "Fee/active TVL", "Volatility", "Fee/active TVL ÷ volatility",
                    "Peringatan keamanan"]
 SUMMARY_BORDER = "rgba(34,197,94,.85)"  # hijau: RINGKASAN (permintaan user, 2026-11-15)
 # Badge asal tabel: warna sama dengan judul/border tabel di halaman.
@@ -83,7 +81,7 @@ _SUMMARY_BADGE = {
 
 
 def _summary_table_html(entries: list) -> str:
-    """RINGKASAN compact: token/pool, asal tabel, fee tier, fee/volume, selisih fee/volume − tarif dasar, net deposit, fee/active TVL, volatility, fee/active ÷ volatility, peringatan keamanan."""
+    """RINGKASAN compact: token/pool, asal tabel, fee tier, fee/volume, selisih fee/volume − tarif dasar, net deposit, peringatan keamanan."""
     body = []
     for row, label in entries:
         badge = (f"<span style='{_SUMMARY_BADGE.get(label, '')};padding:2px 10px;"
@@ -96,9 +94,6 @@ def _summary_table_html(entries: list) -> str:
             _html.escape(pf.fmt_pct2(pf.fee_volume_pct(row))),
             _html.escape(pf.fmt_pct2(pf.fee_volume_excess(row))),
             _html.escape(pf.fmt_usd(row.get("net_deposits"))),
-            _html.escape(pf.fmt_pct2(row.get("fee_active_tvl"))),
-            _html.escape(pf.fmt_pct2(row.get("volatility"))),
-            _html.escape(pf.fmt_times_plain(pf.fee_active_per_volatility(row))),
             _html.escape("; ".join([*(row.get("reasons") or []), *(row.get("warnings") or [])]) or "—"),
         ]
         body.append((cells, False))
@@ -188,7 +183,7 @@ def _table_html(headers: list, body: list, accent: str, *, align: list | None = 
 
 
 def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str = DEFAULT_BORDER) -> str:
-    """Tabel FEE PRINTER (24H). Satu baris per pool, urut fee/active TVL ÷ volatility (urutan dari pemanggil).
+    """Tabel FEE PRINTER (24H). Satu baris per pool, urut selisih fee/volume terkecil (urutan dari pemanggil).
 
     Baris pool teratas (``top_pool``, avg volume/menit ÷ TVL terbesar) diberi latar kuning.
     Judul boleh turun baris; angka rata kanan; kolom Token menempel saat digeser.
@@ -200,11 +195,9 @@ def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str
             _html.escape(pf.fmt_usd(row["tvl"])),
             _html.escape(f"{row['fee_tier']:g}%" if row["fee_tier"] is not None else "—"),
             _html.escape(pf.fmt_pct2(pf.fee_volume_pct(row))),
-            _html.escape(pf.fmt_pct2(row["volatility"])),
+            _html.escape(pf.fmt_pct2(pf.fee_volume_excess(row))),
             _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
-            _html.escape(pf.fmt_pct2(row.get("fee_active_tvl"))),
             _html.escape(pf.fmt_usd(row.get("net_deposits"))),
-            _html.escape(pf.fmt_times_plain(pf.fee_active_per_volatility(row))),
             _html.escape(pf.fmt_usd2(row["avg_volume"])),
             _html.escape(pf.fmt_ratio_pct(pf.avg_volume_tvl_ratio(row))),
             _html.escape(pf.fmt_ratio_pct(pf.avg_fee_tvl_ratio(row), digits=3)),
