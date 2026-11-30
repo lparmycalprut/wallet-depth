@@ -344,49 +344,40 @@ class FormatTest(unittest.TestCase):
 
 
 class FeePrinterRuleTest(unittest.TestCase):
-    """Syarat FEE PRINTER (permintaan user, 2026-11-24)."""
+    """Syarat FEE PRINTER (sejak 2026-11-30 hanya fee/volume): selisih ≤ 0,25 dan net tidak negatif."""
 
-    def _ok(self, **kw):
-        return pf.fee_printer_ok(pf.evaluate_pool(_fp("F" * 44, **kw)))
+    def _ok(self, excess, pool="F" * 44, **kw):
+        row = _fp(pool, fa=8.0, vol=2.0, **kw)
+        row["fee"] = row["volume"] * (2.0 + excess) / 100.0  # tarif dasar 2,0 %
+        return pf.fee_printer_ok(pf.evaluate_pool(row))
 
-    def test_volatility_3_persen_lolos(self):
-        self.assertTrue(self._ok(fa=6.0, vol=3.0))
+    def test_selisih_di_bawah_ambang_lolos(self):
+        self.assertTrue(self._ok(0.10))
 
-    def test_volatility_di_atas_3_persen_lolos_tanpa_batas_atas(self):
-        """Batas atas volatility 3 % dihapus (permintaan user, 2026-11-30)."""
-        self.assertTrue(self._ok(fa=20.0, vol=3.01))
+    def test_selisih_tepat_0_25_lolos(self):
+        self.assertTrue(self._ok(0.25))
 
-    def test_volatility_0_01_persen_masih_terukur(self):
-        self.assertTrue(self._ok(fa=0.02, vol=0.01))
+    def test_selisih_di_atas_0_25_tidak_lolos(self):
+        self.assertFalse(self._ok(0.26))
 
-    def test_volatility_di_bawah_0_01_persen_tidak_terukur(self):
-        self.assertFalse(self._ok(fa=1.0, vol=0.005))
+    def test_volatility_dan_fee_active_tidak_dipakai(self):
+        """Volatility 0 dan fee/active 0 tidak menggugurkan pool (syarat itu sudah dihapus)."""
+        row = _fp("G" * 44, fa=0.0, vol=0.0)
+        self.assertTrue(pf.fee_printer_ok(pf.evaluate_pool(row)))
 
-    def test_volatility_nol_tidak_lolos(self):
-        self.assertFalse(self._ok(fa=5.0, vol=0.0))
+    def test_net_negatif_tidak_lolos(self):
+        self.assertFalse(self._ok(0.0, net=-7_708.0))
 
-    def test_fee_active_tepat_1x_volatility_lolos(self):
-        self.assertTrue(self._ok(fa=2.0, vol=2.0))
+    def test_net_nol_lolos(self):
+        self.assertTrue(self._ok(0.0, net=0.0))
 
-    def test_fee_active_di_bawah_1x_volatility_tidak_lolos(self):
-        self.assertFalse(self._ok(fa=1.99, vol=2.0))
+    def test_net_kosong_tidak_dihitung_negatif(self):
+        self.assertTrue(self._ok(0.0, net=None))
 
-    def test_net_deposit_positif_kecil_lolos(self):
-        """Net deposit harus positif (> 0), minimum $10.000 dihapus (permintaan user, 2026-11-30)."""
-        self.assertTrue(self._ok(fa=8.0, vol=2.0, net=0.01))
-
-    def test_net_deposit_nol_tidak_lolos(self):
-        self.assertFalse(self._ok(fa=8.0, vol=2.0, net=0.0))
-
-    def test_net_deposit_negatif_tidak_lolos(self):
-        self.assertFalse(self._ok(fa=8.0, vol=2.0, net=-7_708.0))
-
-    def test_tanpa_net_deposit_tidak_lolos(self):
-        self.assertFalse(self._ok(fa=8.0, vol=2.0, net=None))
-
-    def test_tanpa_volatility_atau_fee_active_tidak_lolos(self):
-        self.assertFalse(self._ok(fa=8.0, vol=None))
-        self.assertFalse(self._ok(fa=None, vol=2.0))
+    def test_fee_volume_kosong_tidak_lolos(self):
+        row = _fp("E" * 44, fa=8.0, vol=2.0)
+        row["fee"] = None
+        self.assertFalse(pf.fee_printer_ok(pf.evaluate_pool(row)))
 
     def test_pool_lolos_filter_tapi_keamanan_diblokir_tidak_masuk(self):
         bad = _fp("K" * 44, fa=8.0, vol=2.0, mint="K" * 44)
@@ -396,38 +387,34 @@ class FeePrinterRuleTest(unittest.TestCase):
         self.assertEqual(pf.summary_rows(result), [])
 
     def test_fee_printer_tidak_tergantung_avg_volume(self):
-        """Avg volume dan TVL tidak menentukan lolos (filter baru hanya tiga syarat)."""
-        row = _fp("V" * 44, fa=8.0, vol=2.0, net=10_000.0)
+        """Avg volume dan TVL tidak menentukan lolos."""
+        row = _fp("V" * 44, fa=8.0, vol=2.0)
         row["avg_volume"] = 0.0
         self.assertTrue(pf.fee_printer_ok(pf.evaluate_pool(row)))
 
 
 class FeePrinterOrderTest(unittest.TestCase):
-    def test_urut_rasio_terbesar_dulu(self):
-        # fee/active TVL ÷ volatility: A = 2, B = 9, C = 4
-        rows = [_fp("A" * 44, fa=4.0, vol=2.0, symbol="A"),
-                _fp("B" * 44, fa=9.0, vol=1.0, symbol="B"),
-                _fp("C" * 44, fa=12.0, vol=3.0, symbol="C")]
+    def _ex(self, pool, symbol, excess):
+        row = _fp(pool, fa=8.0, vol=2.0, symbol=symbol)
+        row["fee"] = row["volume"] * (2.0 + excess) / 100.0
+        return row
+
+    def test_urut_selisih_terkecil_dulu(self):
+        rows = [self._ex("A" * 44, "A", 0.20), self._ex("B" * 44, "B", 0.00), self._ex("C" * 44, "C", 0.10)]
         result = _scan(rows)
         ordered = [r["symbol"] for r in pf.fee_printer_rows(result["passing"])]
         self.assertEqual(ordered, ["B", "C", "A"])
 
     def test_seri_ikut_urutan_listing(self):
-        rows = [_fp("X" * 44, fa=4.0, vol=2.0, symbol="XX"),   # 2
-                _fp("Y" * 44, fa=4.0, vol=2.0, symbol="YY")]   # 2
+        rows = [self._ex("X" * 44, "XX", 0.0), self._ex("Y" * 44, "YY", 0.0)]
         result = _scan(rows)
         ordered = [r["symbol"] for r in pf.fee_printer_rows(result["passing"])]
         self.assertEqual(ordered, ["XX", "YY"])
 
-    def test_rasio_dihitung_fee_active_bagi_volatility(self):
-        row = pf.evaluate_pool(_fp("P" * 44, fa=8.0, vol=2.5))
-        self.assertAlmostEqual(pf.fee_active_per_volatility(row), 3.2)
-        self.assertIsNone(pf.fee_active_per_volatility({"fee_active_tvl": 8.0, "volatility": 0.0}))
-
     def test_summary_hanya_pool_fee_printer_dengan_label(self):
-        ok = _fp("S" * 44, fa=8.0, vol=2.0, symbol="OKK")
-        low_fee = _fp("L" * 44, fa=1.5, vol=2.0, symbol="LOW")  # di bawah 1 × volatility
-        result = _scan([low_fee, ok])
+        ok = self._ex("S" * 44, "OKK", 0.0)
+        high_excess = self._ex("L" * 44, "LOW", 0.5)  # selisih di atas 0,25 → SELISIH BESAR, bukan FEE PRINTER
+        result = _scan([high_excess, ok])
         entries = pf.summary_rows(result)
         self.assertEqual([(row["symbol"], label) for row, label in entries],
                          [("OKK", "FEE PRINTER")])
@@ -436,7 +423,9 @@ class FeePrinterOrderTest(unittest.TestCase):
         for name in ("LISTING_4H", "LISTING_12H", "band_12h_ok", "band_4h_ok", "fee_printer_split",
                      "sort_key_slow", "fee_volatility_ratio", "FLOW_BAND_LOW_MULT",
                      "FLOW_BAND_HIGH_MULT", "FLOW_SERVER_FILTER", "FLOW_CONFIRM_TIMEFRAME",
-                     "FLOW_MIN_FEE_TVL_12H", "FLOW_FEE_PRINTER_MULT", "SUMMARY_LABEL_SLOW"):
+                     "FLOW_MIN_FEE_TVL_12H", "FLOW_FEE_PRINTER_MULT", "SUMMARY_LABEL_SLOW",
+                     "FLOW_FEE_ACTIVE_TVL_MULT", "FLOW_MIN_NET_DEPOSITS", "FLOW_VOLATILITY_MEASURABLE_MIN",
+                     "FLOW_MAX_VOLATILITY", "fee_active_per_volatility"):
             self.assertFalse(hasattr(pf, name), name)
 
 
@@ -498,10 +487,8 @@ class AlertTest(unittest.TestCase):
         text = pf.summary_alert_text(1, [(row, "FEE PRINTER")], {})
         self.assertIn("RINGKASAN Scan ALL (24H)", text)
         self.assertIn("[FEE PRINTER]", text)
-        self.assertIn("fee/active TVL 8,00%", text)
-        self.assertIn("volatility 2,00%", text)
+        self.assertIn("fee/volume 2,00% · selisih 0,00%", text)
         self.assertIn("net $25K", text)
-        self.assertIn("fee/active ÷ volatility 4,00", text)
         self.assertIn("🆕 baru", text)
         self.assertNotIn("12H", text)
 

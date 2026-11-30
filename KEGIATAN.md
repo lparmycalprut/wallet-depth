@@ -1,5 +1,16 @@
 # Kegiatan
 
+## 2026-11-30 — FEE PRINTER hanya fee/volume (dan tampilan disederhanakan)
+
+Permintaan user: aturan dan tampilan fokus ke fee/volume saja. Keamanan dan filter server tetap.
+
+- Syarat FEE PRINTER: `fee/volume − tarif dasar ≤ 0,25` dan net deposit tidak negatif. Volatility dan fee/active TVL tidak lagi dipakai. Konstanta `FLOW_FEE_ACTIVE_TVL_MULT`, `FLOW_MIN_NET_DEPOSITS`, `FLOW_VOLATILITY_MEASURABLE_MIN`, dan fungsi `fee_active_per_volatility` dihapus.
+- Urutan tabel FEE PRINTER: selisih terkecil dulu (sebelumnya fee/active ÷ volatility).
+- Tabel FEE PRINTER dan RINGKASAN: kolom volatility dan fee/active dihapus. Kolom Selisih ditambahkan ke tabel FEE PRINTER. Kolom net deposit tetap.
+- Alert Telegram: baris fee/active dan volatility diganti fee/volume dan selisih.
+- Pool dengan net negatif tetap tidak tampil di RINGKASAN (aturan 2026-11-25 tidak dibatalkan).
+- Tes: `tests/test_pool_flow.py` (FeePrinterRuleTest, FeePrinterOrderTest), `tests/test_pool_flow_app.py`.
+
 ## 2026-11-30 — FEE PRINTER: aturan baru (fee/active ≥ 1×, tanpa batas volatility, net > 0)
 
 Permintaan user: fee/active TVL cukup 1 × volatility, batas atas volatility 3 % dihapus, dan net deposit cukup positif (bukan ≥ $10.000).
