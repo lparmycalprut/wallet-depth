@@ -7,7 +7,7 @@ FEE PRINTER (permintaan user, 2026-11-24):
 - Syarat lokal (sejak 2026-11-30, hanya fee/volume): fee/volume − tarif dasar ≤ 0,25 poin persentase,
   dan net deposit tidak negatif (net kosong tidak dihitung negatif).
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
-- Urutan: selisih fee/volume terkecil dulu.
+- Urutan: Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
 - Alert Telegram (tiap 15 menit): RINGKASAN, atau heartbeat bila tidak ada pool.
 """
 from __future__ import annotations
@@ -435,12 +435,12 @@ def fee_printer_ok(item: dict) -> bool:
 
 
 def fee_printer_rows(passing: list) -> list:
-    """Pool FEE PRINTER: lolos ``fee_printer_ok``, urut selisih fee/volume terkecil dulu.
+    """Pool FEE PRINTER: lolos ``fee_printer_ok``, urut Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
 
-    Seri: urutan listing (sort stabil).
+    Fee/TVL kosong ditaruh paling bawah. Seri: urutan listing (sort stabil).
     """
     rows = [item for item in passing if fee_printer_ok(item)]
-    return sorted(rows, key=fee_volume_excess)
+    return sorted(rows, key=lambda item: (item.get("fee_tvl") is None, -(item.get("fee_tvl") or 0.0)))
 
 
 def summary_rows(result: dict) -> list:

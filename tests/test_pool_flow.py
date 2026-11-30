@@ -399,11 +399,14 @@ class FeePrinterOrderTest(unittest.TestCase):
         row["fee"] = row["volume"] * (2.0 + excess) / 100.0
         return row
 
-    def test_urut_selisih_terkecil_dulu(self):
-        rows = [self._ex("A" * 44, "A", 0.20), self._ex("B" * 44, "B", 0.00), self._ex("C" * 44, "C", 0.10)]
+    def test_urut_fee_tvl_terbesar_dulu(self):
+        rows = [self._ex("A" * 44, "A", 0.0), self._ex("B" * 44, "B", 0.0), self._ex("C" * 44, "C", 0.0)]
+        rows[0]["fee_tvl_ratio"] = 5.0
+        rows[1]["fee_tvl_ratio"] = 12.0
+        rows[2]["fee_tvl_ratio"] = None
         result = _scan(rows)
         ordered = [r["symbol"] for r in pf.fee_printer_rows(result["passing"])]
-        self.assertEqual(ordered, ["B", "C", "A"])
+        self.assertEqual(ordered, ["B", "A", "C"])  # 12 %, 5 %, kosong paling bawah
 
     def test_seri_ikut_urutan_listing(self):
         rows = [self._ex("X" * 44, "XX", 0.0), self._ex("Y" * 44, "YY", 0.0)]

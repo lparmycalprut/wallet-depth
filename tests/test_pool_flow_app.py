@@ -223,6 +223,7 @@ class SummaryTableColumnsTest(unittest.TestCase):
         for title in ("Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit", "Peringatan keamanan"):
             self.assertIn(title, header)
         self.assertNotIn("Fee/active TVL ÷ volatility", header)
+        self.assertIn("Fee/TVL", header)
         self.assertIn(">2%</td>", html)        # fee tier ALPHA
         self.assertIn(">2,00%</td>", html)     # fee/volume ALPHA (fee_pct 2 → 2,00 %)
         self.assertIn(">$25K</td>", html)      # net deposit ALPHA

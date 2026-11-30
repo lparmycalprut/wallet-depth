@@ -1,5 +1,15 @@
 # Kegiatan
 
+## 2026-11-30 — Urutan FEE PRINTER: Fee/TVL terbesar dulu
+
+Permintaan user: urutkan FEE PRINTER berdasarkan Fee/TVL terbesar, dan tampilkan Fee/TVL di tabel RINGKASAN.
+
+- `fee_printer_rows` urut `fee_tvl` (fee_tvl_ratio) menurun. Kosong di bawah. Seri: urutan listing.
+- Tabel FEE PRINTER dan bagian FEE PRINTER di RINGKASAN ikut urutan ini. Alert Telegram juga memakai urutan yang sama.
+- RINGKASAN: kolom Fee/TVL ditambahkan sebelum Peringatan keamanan.
+- Bagian SELISIH BESAR di RINGKASAN belum diubah (tetap selisih terbesar dulu).
+- Tes: `FeePrinterOrderTest.test_urut_fee_tvl_terbesar_dulu`, `SummaryTableColumnsTest`.
+
 ## 2026-11-30 — FEE PRINTER hanya fee/volume (dan tampilan disederhanakan)
 
 Permintaan user: aturan dan tampilan fokus ke fee/volume saja. Keamanan dan filter server tetap.
