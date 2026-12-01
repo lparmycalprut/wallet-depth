@@ -1,9 +1,9 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 619,
+    "next_no": 620,
     "last_no": {
-      "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 618,
+      "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 619,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
       "EUNbWXJwWhk8YgxbQa2Vf1Fzr7GDKG9cLRVDyz3iyjQG": 4,
       "DozADCRDH3KDJcspRxeXu9huidAy2NVpUBKUjN18bS6w": 3,
@@ -34,30 +34,20 @@
       "38XwbJPewvxWkcaW78YtLyVg6ZUUWttkALTykmUmSiWk": 563,
       "6notA3Z9DEt9fEyBA7jb35gLbkYEBcaVN9qX5ASrHRF1": 32,
       "AAfeCt3twr7ZJNAmPHQoh1YdBWD3MBaHQspVnesQZzFE": 26,
-      "E4hubXJx4vtJebyVqat4Q2WKTXGPHjCa16iqcBg8YEok": 618,
+      "E4hubXJx4vtJebyVqat4Q2WKTXGPHjCa16iqcBg8YEok": 619,
       "Cqqm1KxwAELT6t21dUQfDEecZrqZ6dgA7dK2ptK9oj5g": 458,
-      "HKfE9AfRahft9ZLzGPeigNSGb19FqeauucUuqnAw2Fae": 618,
+      "HKfE9AfRahft9ZLzGPeigNSGb19FqeauucUuqnAw2Fae": 619,
       "5zXu4FATpAK1fEfReQYCUuxAydo4eUTLEpeYAPuzWzbn": 602,
-      "xg71xrhn7MEj5akrZGteuYeiTLbBzyNCpBn69bRYd5a": 618,
+      "xg71xrhn7MEj5akrZGteuYeiTLbBzyNCpBn69bRYd5a": 619,
       "7G7ZbHSus9n4QmTcMNHiMGxVcP6ykbj6ejyuQ7eLk2Rg": 528,
       "AG1EhPjsBrkxQWkViuLXF6pQnHwfr9f9sdNneeoykcEJ": 531,
       "DfHEafDf9vk6tJzo7UEUQK6hMWnikzFvvW55WsxDyJuU": 507,
       "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M": 531,
-      "3v3sLe2mrNjjwWtB6fBQMFv1WGC1Xj2VMEicJTA1TcG8": 618,
-      "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF": 618
+      "3v3sLe2mrNjjwWtB6fBQMFv1WGC1Xj2VMEicJTA1TcG8": 619,
+      "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF": 619
     }
   },
   "alerts": [
-    {
-      "no": 319,
-      "kind": "summary",
-      "at": "2026-11-27T14:52:16Z",
-      "pools": [
-        "5zXu4FATpAK1fEfReQYCUuxAydo4eUTLEpeYAPuzWzbn",
-        "Cqqm1KxwAELT6t21dUQfDEecZrqZ6dgA7dK2ptK9oj5g",
-        "HKfE9AfRahft9ZLzGPeigNSGb19FqeauucUuqnAw2Fae"
-      ]
-    },
     {
       "no": 320,
       "kind": "summary",
@@ -3136,6 +3126,19 @@
       "no": 618,
       "kind": "summary",
       "at": "2026-12-01T15:07:15Z",
+      "pools": [
+        "3v3sLe2mrNjjwWtB6fBQMFv1WGC1Xj2VMEicJTA1TcG8",
+        "E4hubXJx4vtJebyVqat4Q2WKTXGPHjCa16iqcBg8YEok",
+        "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
+        "HKfE9AfRahft9ZLzGPeigNSGb19FqeauucUuqnAw2Fae",
+        "xg71xrhn7MEj5akrZGteuYeiTLbBzyNCpBn69bRYd5a",
+        "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z"
+      ]
+    },
+    {
+      "no": 619,
+      "kind": "summary",
+      "at": "2026-12-01T15:22:24Z",
       "pools": [
         "3v3sLe2mrNjjwWtB6fBQMFv1WGC1Xj2VMEicJTA1TcG8",
         "E4hubXJx4vtJebyVqat4Q2WKTXGPHjCa16iqcBg8YEok",
