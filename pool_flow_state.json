@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 838,
+    "next_no": 839,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 828,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -49,26 +49,15 @@
       "4XtavTkbwQpoTiQWswbyvBF3z4Cj5CjjfGGiDMZFk116": 736,
       "GvR6ZGhxFrh2MDdzX2wLtEhCwaFKZPCRE1e2Hn4gFhtr": 804,
       "7f6J8fGCUjBZGpj1T12hnPTWKf77JVkY3Ruq3KK6tV27": 771,
-      "J53MM7eg423d2TCnxFcD1ZQVg5V1WaBayt3sVLiac1xN": 837,
-      "GuPbekwP9MqB23CghhiMQZTaigPdUJooovo1neCErhM8": 837,
-      "AY2GKBFGhFKJ7vzy5V7fYzRu7kbWByfFSG8zZQjPqVSe": 837,
-      "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv": 837,
-      "bFsVzSMig72r5fBBTzXRpkvpbntKnj9VMrtA7EVwJrU": 837,
-      "BN7CfsGm6Vq9w8NibLZXRGW2tp5y2axwXuLAs85NGakf": 837
+      "J53MM7eg423d2TCnxFcD1ZQVg5V1WaBayt3sVLiac1xN": 838,
+      "GuPbekwP9MqB23CghhiMQZTaigPdUJooovo1neCErhM8": 838,
+      "AY2GKBFGhFKJ7vzy5V7fYzRu7kbWByfFSG8zZQjPqVSe": 838,
+      "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv": 838,
+      "bFsVzSMig72r5fBBTzXRpkvpbntKnj9VMrtA7EVwJrU": 838,
+      "BN7CfsGm6Vq9w8NibLZXRGW2tp5y2axwXuLAs85NGakf": 838
     }
   },
   "alerts": [
-    {
-      "no": 538,
-      "kind": "summary",
-      "at": "2026-11-30T19:07:13Z",
-      "pools": [
-        "E4hubXJx4vtJebyVqat4Q2WKTXGPHjCa16iqcBg8YEok",
-        "5zXu4FATpAK1fEfReQYCUuxAydo4eUTLEpeYAPuzWzbn",
-        "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z",
-        "38XwbJPewvxWkcaW78YtLyVg6ZUUWttkALTykmUmSiWk"
-      ]
-    },
     {
       "no": 539,
       "kind": "summary",
@@ -3906,6 +3895,19 @@
       "no": 837,
       "kind": "summary",
       "at": "2026-12-03T21:37:24Z",
+      "pools": [
+        "J53MM7eg423d2TCnxFcD1ZQVg5V1WaBayt3sVLiac1xN",
+        "GuPbekwP9MqB23CghhiMQZTaigPdUJooovo1neCErhM8",
+        "AY2GKBFGhFKJ7vzy5V7fYzRu7kbWByfFSG8zZQjPqVSe",
+        "bFsVzSMig72r5fBBTzXRpkvpbntKnj9VMrtA7EVwJrU",
+        "Diy8bJcVUqwEtXaRXBADEKBYSpH8MJNwmJ9vodMsHyKv",
+        "BN7CfsGm6Vq9w8NibLZXRGW2tp5y2axwXuLAs85NGakf"
+      ]
+    },
+    {
+      "no": 838,
+      "kind": "summary",
+      "at": "2026-12-03T21:52:16Z",
       "pools": [
         "J53MM7eg423d2TCnxFcD1ZQVg5V1WaBayt3sVLiac1xN",
         "GuPbekwP9MqB23CghhiMQZTaigPdUJooovo1neCErhM8",
