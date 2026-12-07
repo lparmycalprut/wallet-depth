@@ -716,9 +716,21 @@ class ExcessRowsTest(unittest.TestCase):
         ]
         return _scan(rows)
 
-    def test_selisih_besar_urut_terbesar_dan_tanpa_filter_lain(self):
-        symbols = [r["symbol"] for r in pf.excess_rows(self._result())]
-        self.assertEqual(symbols, ["JIMMY", "ANSEM"])  # MIHAO (net negatif) tidak ditampilkan
+    def test_selisih_besar_urut_fee_tvl_terbesar_dan_tanpa_filter_lain(self):
+        rows = self._result()["results"]
+        ftvl = {"JIMMY": 4.0, "ANSEM": 9.0, "MIHAO": 20.0, "FP": 1.0, "KECIL": 2.0, "PAS": 3.0}
+        for row in rows:
+            row["fee_tvl"] = ftvl[row["symbol"]]
+        symbols = [r["symbol"] for r in pf.excess_rows({"results": rows})]
+        self.assertEqual(symbols, ["ANSEM", "JIMMY"])  # 9 % sebelum 4 %; MIHAO (net negatif, 20 %) tetap tidak ditampilkan
+
+    def test_selisih_besar_fee_tvl_kosong_di_bawah(self):
+        a = self._ex("M" * 44, "NONE", 0.90)
+        a["fee_tvl_ratio"] = None  # field mentah Meteora (dibaca evaluate_pool sebagai fee_tvl)
+        b = self._ex("N" * 44, "LOW", 0.60)
+        b["fee_tvl_ratio"] = 1.0
+        symbols = [r["symbol"] for r in pf.excess_rows(_scan([a, b]))]
+        self.assertEqual(symbols, ["LOW", "NONE"])
 
     def test_ringkasan_halaman_fee_printer_dulu_lalu_selisih_besar(self):
         pairs = [(r["symbol"], label) for r, label in pf.summary_table_rows(self._result())]
@@ -727,6 +739,19 @@ class ExcessRowsTest(unittest.TestCase):
                                  ("PAS", pf.SUMMARY_LABEL),
                                  ("JIMMY", pf.SUMMARY_LABEL_EXCESS),
                                  ("ANSEM", pf.SUMMARY_LABEL_EXCESS)])
+
+    def test_ringkasan_tiap_grup_urut_fee_tvl_terbesar(self):
+        rows = self._result()["results"]
+        ftvl = {"JIMMY": 4.0, "ANSEM": 9.0, "FP": 1.0, "KECIL": 7.0, "PAS": 3.0}
+        for row in rows:
+            if row["symbol"] in ftvl:
+                row["fee_tvl"] = ftvl[row["symbol"]]
+        pairs = [(r["symbol"], label) for r, label in pf.summary_table_rows({"results": rows, "passing": [r for r in rows if r["passes"]]})]
+        self.assertEqual(pairs, [("KECIL", pf.SUMMARY_LABEL),
+                                 ("PAS", pf.SUMMARY_LABEL),
+                                 ("FP", pf.SUMMARY_LABEL),
+                                 ("ANSEM", pf.SUMMARY_LABEL_EXCESS),
+                                 ("JIMMY", pf.SUMMARY_LABEL_EXCESS)])
 
     def test_alert_tetap_fee_printer_saja(self):
         pairs = [(r["symbol"], label) for r, label in pf.summary_rows(self._result())]

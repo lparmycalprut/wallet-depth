@@ -434,13 +434,19 @@ def fee_printer_ok(item: dict) -> bool:
     return net is None or net >= 0
 
 
-def fee_printer_rows(passing: list) -> list:
-    """Pool FEE PRINTER: lolos ``fee_printer_ok``, urut Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
+def fee_tvl_desc_key(item: dict):
+    """Kunci urut Fee/TVL terbesar dulu. Fee/TVL kosong di bawah (permintaan user, 2026-11-30)."""
+    fee_tvl = item.get("fee_tvl")
+    return (fee_tvl is None, -(fee_tvl or 0.0))
 
-    Fee/TVL kosong ditaruh paling bawah. Seri: urutan listing (sort stabil).
+
+def fee_printer_rows(passing: list) -> list:
+    """Pool FEE PRINTER: lolos ``fee_printer_ok``, urut Fee/TVL terbesar dulu.
+
+    Seri: urutan listing (sort stabil).
     """
     rows = [item for item in passing if fee_printer_ok(item)]
-    return sorted(rows, key=lambda item: (item.get("fee_tvl") is None, -(item.get("fee_tvl") or 0.0)))
+    return sorted(rows, key=fee_tvl_desc_key)
 
 
 def summary_rows(result: dict) -> list:
@@ -450,7 +456,8 @@ def summary_rows(result: dict) -> list:
 
 def excess_rows(result: dict) -> list:
     """Pool dengan fee/volume − tarif dasar > ``FLOW_MAX_FEE_VOLUME_EXCESS``, tanpa filter lain
-    (volatility, fee/active TVL, dan blokir keamanan tidak dipakai). Urut selisih terbesar dulu.
+    (volatility, fee/active TVL, dan blokir keamanan tidak dipakai). Urut Fee/TVL terbesar dulu
+    (permintaan user, 2026-11-30; sebelumnya selisih terbesar dulu).
 
     Pengecualian (permintaan user, 2026-11-25): pool dengan net deposit negatif tidak ditampilkan.
     Net deposit yang kosong tidak dihitung sebagai negatif.
@@ -464,11 +471,12 @@ def excess_rows(result: dict) -> list:
         if net is not None and net < 0:
             continue
         rows.append(item)
-    return sorted(rows, key=lambda item: -fee_volume_excess(item))
+    return sorted(rows, key=fee_tvl_desc_key)
 
 
 def summary_table_rows(result: dict) -> list:
-    """Isi tabel RINGKASAN di halaman: pool FEE PRINTER dulu, lalu pool SELISIH BESAR. Daftar (row, label).
+    """Isi tabel RINGKASAN di halaman: pool FEE PRINTER dulu, lalu pool SELISIH BESAR.
+    Tiap grup diurutkan Fee/TVL terbesar dulu. Daftar (row, label).
 
     Alert Telegram tetap memakai ``summary_rows`` (FEE PRINTER saja).
     """
