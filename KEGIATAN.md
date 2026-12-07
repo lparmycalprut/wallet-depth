@@ -1,5 +1,14 @@
 # Kegiatan
 
+## 2026-11-30 — RINGKASAN: tiap grup urut Fee/TVL terbesar dulu
+
+Permintaan user: tabel RINGKASAN juga diurutkan Fee/TVL terbesar dulu. Pilihan user: per grup (FEE PRINTER di atas, lalu SELISIH BESAR, masing-masing Fee/TVL terbesar dulu).
+
+- `fee_tvl_desc_key` dipakai oleh `fee_printer_rows` dan `excess_rows`. Fee/TVL kosong di bawah.
+- Urutan SELISIH BESAR sebelumnya (selisih terbesar dulu) diganti Fee/TVL.
+- Alert Telegram tetap FEE PRINTER saja dan ikut urutan FEE PRINTER yang baru.
+- Tes: `ExcessRowsTest` (urut Fee/TVL, kosong di bawah, per grup di RINGKASAN).
+
 ## 2026-11-30 — Urutan FEE PRINTER: Fee/TVL terbesar dulu
 
 Permintaan user: urutkan FEE PRINTER berdasarkan Fee/TVL terbesar, dan tampilkan Fee/TVL di tabel RINGKASAN.
