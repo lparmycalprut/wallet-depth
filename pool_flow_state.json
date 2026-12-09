@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 1347,
+    "next_no": 1348,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1278,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -57,7 +57,7 @@
       "BN7CfsGm6Vq9w8NibLZXRGW2tp5y2axwXuLAs85NGakf": 876,
       "FmMXv9kLxzn1vaJXMD4rnWumeYVchtwinyVJ9zxBJqjM": 1335,
       "H4uj7z5LExamnP127jAQ5zsk2uqhLrqB3JttMMmZLdNx": 969,
-      "B1ZJJDY63cZabq2HdG3tfYLHi56wvJuNZibJSdVtFKLr": 1346,
+      "B1ZJJDY63cZabq2HdG3tfYLHi56wvJuNZibJSdVtFKLr": 1347,
       "9gAKLMXq27oLVwnkW1tJxCuGEcbS4GZ1w3Ar2DnsLz6W": 936,
       "57JmG2uos4wGFtBuerGS2azHEPBBnp8FJRgeLmnx8uXV": 1195,
       "7Vjkgt9FQwUV1wb64XGKuLYdfdJPWdmHuPGFwaUwzBWt": 1035,
@@ -66,15 +66,6 @@
     }
   },
   "alerts": [
-    {
-      "no": 1047,
-      "kind": "summary",
-      "at": "2026-12-06T10:07:12Z",
-      "pools": [
-        "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
-        "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M"
-      ]
-    },
     {
       "no": 1048,
       "kind": "summary",
@@ -3441,6 +3432,14 @@
       "no": 1346,
       "kind": "summary",
       "at": "2026-12-09T13:07:14Z",
+      "pools": [
+        "B1ZJJDY63cZabq2HdG3tfYLHi56wvJuNZibJSdVtFKLr"
+      ]
+    },
+    {
+      "no": 1347,
+      "kind": "summary",
+      "at": "2026-12-09T13:22:17Z",
       "pools": [
         "B1ZJJDY63cZabq2HdG3tfYLHi56wvJuNZibJSdVtFKLr"
       ]
