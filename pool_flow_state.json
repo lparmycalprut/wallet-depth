@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 1666,
+    "next_no": 1667,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -25,7 +25,7 @@
       "E25pujjeJX1tmEwmNTM6JkfV19qZ8LXmusGHCQRaD53J": 11,
       "2tFYCTqYJ2pyrb7CeA824o2Ybq3jq7agvr3Qpv2uVDmL": 608,
       "2v3XPhyAnGNYcD2jxHUTqb9d7aDmYPd6sV5UnV8hj1fz": 16,
-      "ATe287quS14THv5SjdCbXvBhNaPHepoytjdhHCJJ8Syd": 1665,
+      "ATe287quS14THv5SjdCbXvBhNaPHepoytjdhHCJJ8Syd": 1666,
       "FwQvad1BpVKbqLbByp9Fn2SpJMz9KteqVifeB3oSSnZo": 18,
       "GAfi45KUZHSmMf1q6xMCRV2dQSMxEX7qiNrQcQhaL5fG": 19,
       "7Vf8HRDdfUdKLh1GKnchWPwSJ5t3n7aSbFK1imC5rb77": 21,
@@ -65,19 +65,10 @@
       "EWBCL4hKY6VdzZVcCY7pMPvRhG78koHY6nQnt8EW99Br": 1199,
       "7zEvbdNAVVCok2o37XGzo49Ub2rZfyaGy1xYV9F5rt47": 1452,
       "7r2SQ9Pbs3GLqEF6qcyKoG89hywWsVcEhoqo5h1CpZBf": 1544,
-      "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6": 1665
+      "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6": 1666
     }
   },
   "alerts": [
-    {
-      "no": 1366,
-      "kind": "summary",
-      "at": "2026-12-09T17:52:15Z",
-      "pools": [
-        "3v3sLe2mrNjjwWtB6fBQMFv1WGC1Xj2VMEicJTA1TcG8",
-        "7zEvbdNAVVCok2o37XGzo49Ub2rZfyaGy1xYV9F5rt47"
-      ]
-    },
     {
       "no": 1367,
       "kind": "summary",
@@ -3251,6 +3242,15 @@
         "ATe287quS14THv5SjdCbXvBhNaPHepoytjdhHCJJ8Syd",
         "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6"
       ]
+    },
+    {
+      "no": 1666,
+      "kind": "summary",
+      "at": "2026-12-12T20:07:15Z",
+      "pools": [
+        "ATe287quS14THv5SjdCbXvBhNaPHepoytjdhHCJJ8Syd",
+        "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6"
+      ]
     }
   ],
   "summary_snapshot": {
@@ -3258,36 +3258,36 @@
       "symbol": "CLAUDIA",
       "label": "FEE PRINTER",
       "fee_tvl": 1.0878355114751543,
-      "excess": -0.0652027954959713,
+      "excess": -0.06520279549597152,
       "net": 440.9734985291579
     },
     "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6": {
       "symbol": "Jimothy",
       "label": "FEE PRINTER",
       "fee_tvl": 1.0727510019686974,
-      "excess": 0.17029411823719243,
+      "excess": 0.17029411823719265,
       "net": 23174.07734007472
     },
     "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV": {
       "symbol": "TWO",
       "label": "SELISIH BESAR",
-      "fee_tvl": 10.770981063491616,
-      "excess": 0.32532359247879894,
-      "net": 21664.632621577475
+      "fee_tvl": 10.756206173192588,
+      "excess": 0.3247679277487543,
+      "net": 23249.9859216786
     },
     "6t5fJwGxmTy2gWiq6CiLw2roZc93UanvANypMYQYHKGh": {
       "symbol": "xSOL",
       "label": "SELISIH BESAR",
-      "fee_tvl": 8.29718578977638,
+      "fee_tvl": 8.300288455109852,
       "excess": 0.4206967980169549,
-      "net": 52164.14361186506
+      "net": 39123.10770889881
     },
     "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp": {
       "symbol": "Punch",
       "label": "SELISIH BESAR",
       "fee_tvl": 7.316726075582538,
       "excess": 0.29620836434121056,
-      "net": 7135.15207175212
+      "net": 7749.741827922873
     }
   }
 }
