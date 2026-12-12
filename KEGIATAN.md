@@ -1,5 +1,15 @@
 # Kegiatan
 
+## 2026-12-12 — Riwayat RINGKASAN: pool masuk, keluar, pindah grup
+
+Permintaan user: tahu kenapa pool hilang dari RINGKASAN. Pilihan user: file riwayat terpisah dan tampilan di app.
+
+- Snapshot RINGKASAN (nilai terakhir tiap pool) disimpan di state `summary_snapshot`. Scan terjadwal membandingkannya dan mencatat masuk, keluar (dengan alasan dan nilai terakhir), atau pindah grup.
+- Kejadian ditulis ke `pool_flow_history.jsonl` (maksimal 1000 baris). Workflow ikut meng-commit file ini bila ada perubahan.
+- Listing tidak lengkap tidak mencatat keluar. Riwayat tidak ditulis bila kirim Telegram gagal.
+- Halaman app: bagian RIWAYAT RINGKASAN (50 kejadian terakhir). Tidak ada pesan Telegram tambahan.
+- Tes: `tests/test_pool_flow_history.py` (19 tes riwayat, tabel, dan alur `main`).
+
 ## 2026-11-30 — RINGKASAN: tiap grup urut Fee/TVL terbesar dulu
 
 Permintaan user: tabel RINGKASAN juga diurutkan Fee/TVL terbesar dulu. Pilihan user: per grup (FEE PRINTER di atas, lalu SELISIH BESAR, masing-masing Fee/TVL terbesar dulu).
