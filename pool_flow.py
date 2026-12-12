@@ -559,6 +559,8 @@ def empty_state() -> dict:
         "version": 2,
         "best_alert": {"next_no": 1, "last_no": {}},
         "alerts": [],
+        # Snapshot RINGKASAN untuk riwayat masuk/keluar (pool_flow_history.py). None = belum ada baseline.
+        "summary_snapshot": None,
     }
 
 

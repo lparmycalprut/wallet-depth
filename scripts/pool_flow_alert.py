@@ -12,8 +12,12 @@ Aturan (permintaan user, 2026-11-24):
 - Telegram gagal atau kredensial kosong: exit 1 dan state TIDAK disimpan,
   supaya alert tidak dianggap sudah terkirim.
 
-Keluaran: mencetak ``POOL_FLOW_CHANGED=1`` bila ``pool_flow_state.json`` ditulis ulang
-(hanya saat ada alert baru), supaya workflow hanya meng-commit saat perlu.
+Riwayat RINGKASAN (permintaan user, 2026-12-12): tiap scan dibandingkan dengan snapshot di state.
+Pool yang masuk, keluar, atau pindah grup dicatat ke ``pool_flow_history.jsonl`` di folder yang sama
+dengan state. Tidak ada pesan Telegram tambahan untuk riwayat.
+
+Keluaran: mencetak ``POOL_FLOW_CHANGED=1`` bila state atau riwayat ditulis ulang,
+supaya workflow hanya meng-commit saat perlu.
 """
 from __future__ import annotations
 
@@ -27,9 +31,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import pool_flow as pf  # noqa: E402
+import pool_flow_history as pfh  # noqa: E402
 
 
-def run_summary(state: dict, *, scan=None) -> list[tuple[str, dict | None]]:
+def run_summary(state: dict, *, scan=None, events: list | None = None) -> list[tuple[str, dict | None]]:
     """Daftar (teks, reply_markup) yang akan dikirim. Selalu berisi tepat satu pesan.
 
     Ada pool FEE PRINTER: RINGKASAN (``pool_flow.summary_rows``). Tidak ada: heartbeat.
@@ -40,6 +45,12 @@ def run_summary(state: dict, *, scan=None) -> list[tuple[str, dict | None]]:
     print(f"24H: listing {result['listing_rows']} baris, dievaluasi {result['candidates']}, "
           f"lolos {len(result['passing'])}, error listing {result['listing_errors']}, "
           f"terpotong {result['truncated']}")
+    # Riwayat dihitung sebelum alert. Kejadian ditulis ke berkas hanya setelah pengiriman berhasil.
+    new_events = pfh.record_summary(state, result)
+    if events is not None:
+        events.extend(new_events)
+    if new_events:
+        print(f"riwayat: {len(new_events)} kejadian (masuk/keluar/pindah grup)")
     entries = pf.summary_rows(result)
     text, markup = pf.apply_summary_alert(state, entries)
     if text is None:
@@ -62,12 +73,15 @@ def main(argv: list | None = None) -> int:
         return 1
 
     path = Path(args.state) if args.state else pf.STATE_PATH
+    # Riwayat disimpan di folder yang sama dengan state (tes memakai folder sementara).
+    history_path = path.with_name(pfh.HISTORY_PATH.name)
     state = pf.load_state(path)
     before = json.dumps(state, sort_keys=True)
+    events: list[dict] = []
 
     scan_failed = False
     try:
-        messages = run_summary(state)
+        messages = run_summary(state, events=events)
     except Exception as exc:  # noqa: BLE001 — harus tetap memberi tahu user
         scan_failed = True
         print(f"scan gagal: {exc}")
@@ -84,9 +98,16 @@ def main(argv: list | None = None) -> int:
     if scan_failed:
         return 1
 
-    # State hanya ditulis bila ada alert baru (heartbeat tidak mengubah state).
+    # State hanya ditulis bila berubah (heartbeat tanpa perubahan tidak menulis apa pun).
+    # State dulu, baru riwayat: bila penulisan riwayat gagal, kejadian tidak tercatat dua kali.
+    changed = False
     if json.dumps(state, sort_keys=True) != before:
         pf.save_state(state, path)
+        changed = True
+    if pfh.append_events(events, history_path):
+        print(f"riwayat ditulis: {len(events)} kejadian ke {history_path.name}")
+        changed = True
+    if changed:
         print("POOL_FLOW_CHANGED=1")
     return 0
 

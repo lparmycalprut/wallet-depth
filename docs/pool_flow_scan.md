@@ -113,6 +113,19 @@ Hasil langkah 5 = tabel FEE PRINTER dan isi RINGKASAN. Tidak ada tabel atau labe
     `best_alert.last_no[pool]`, dan `alerts` (dibatasi 300 entri).
   - Secret: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`.
 
+### 6a. Riwayat RINGKASAN (permintaan user, 2026-12-12)
+
+- Tiap scan terjadwal (`scripts/pool_flow_alert.py`) membandingkan tabel RINGKASAN (FEE PRINTER + SELISIH BESAR) dengan snapshot di state (`summary_snapshot`, nilai terakhir tiap pool: Fee/TVL, selisih, net, label).
+- Kejadian yang dicatat (`pool_flow_history.py`, `record_summary`):
+  - **masuk**: pool baru di RINGKASAN.
+  - **keluar**: pool hilang dari RINGKASAN, dengan alasan dan nilai terakhir. Alasan: tidak lagi di listing (Fee/TVL < 1 % atau filter server lain), net negatif, kena blokir keamanan, atau tidak lagi memenuhi aturan.
+  - **pindah grup**: FEE PRINTER ↔ SELISIH BESAR.
+- Kejadian ditambahkan ke `pool_flow_history.jsonl` (maksimal 1000 baris, terbaru di bawah). File ini di-commit workflow bersama `pool_flow_state.json` hanya bila ada perubahan.
+- Riwayat tidak dicatat saat listing tidak lengkap (error atau terpotong), supaya pool yang hanya tidak terambil tidak dianggap keluar.
+- Baseline pertama: state hanya mulai menyimpan snapshot saat RINGKASAN sudah berisi pool. Kejadian pertama baru muncul dari scan berikutnya.
+- Tidak ada pesan Telegram tambahan untuk riwayat. Tampilannya ada di halaman app bagian **RIWAYAT RINGKASAN** (50 kejadian terakhir), dibaca dari `pool_flow_history.jsonl` di repo.
+- Scan manual di halaman app tidak mencatat riwayat. Pencatatan hanya dari scan terjadwal.
+
 ## 7. Yang belum pasti (jangan diasumsikan)
 
 - **Satuan `volatility`** belum terdokumentasi resmi. Kode memperlakukannya sebagai persen

@@ -13,6 +13,7 @@ from __future__ import annotations
 import html as _html
 
 import pool_flow as pf
+import pool_flow_history as pfh
 from links import external_links_html, pool_links_html
 
 RESULT_KEY = "pool_flow_result"
@@ -113,6 +114,51 @@ def _render_summary(result: dict) -> None:
     document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
                 f"<style>{_COPY_CSS}</style></head><body>"
                 f"{_summary_table_html(entries)}{_COPY_SCRIPT}</body></html>")
+    st.iframe(document, height="content", width="stretch")
+
+
+HISTORY_HEADERS = ["Waktu (UTC)", "Kejadian", "Token / pool", "Grup", "Fee/TVL terakhir",
+                   "Selisih fee/volume − tarif", "Net deposit", "Alasan"]
+_HISTORY_EVENT_STYLE = {
+    pfh.EVENT_NEW: "color:#14532d;font-weight:700",
+    pfh.EVENT_OUT: "color:#7f1d1d;font-weight:700",
+    pfh.EVENT_MOVED: "color:#1e3a8a;font-weight:700",
+}
+
+
+def _history_table_html(events: list) -> str:
+    """Tabel riwayat RINGKASAN: satu baris per kejadian, terbaru dulu."""
+    body = []
+    for event in events:
+        kind = str(event.get("event") or "")
+        pool = str(event.get("pool") or "")
+        cells = [
+            _html.escape(str(event.get("at") or "")),
+            f"<span style='{_HISTORY_EVENT_STYLE.get(kind, '')}'>{_html.escape(kind)}</span>",
+            _html.escape(f"{event.get('symbol') or '—'} · {pool}"),
+            _html.escape(str(event.get("label") or "—")),
+            _html.escape(pf.fmt_pct2(event.get("fee_tvl"))),
+            _html.escape(pf.fmt_pct2(event.get("excess"))),
+            _html.escape(pf.fmt_usd(event.get("net"))),
+            _html.escape(str(event.get("reason") or "—")),
+        ]
+        body.append((cells, False))
+    return _table_html(HISTORY_HEADERS, body, DEFAULT_BORDER)
+
+
+def _render_history() -> None:
+    import streamlit as st
+
+    events = pfh.read_events(limit=50)
+    st.markdown("**:green[RIWAYAT RINGKASAN]**")
+    st.caption("Pool yang masuk, keluar, atau pindah grup dari RINGKASAN, dicatat tiap scan terjadwal "
+               "(50 kejadian terakhir, file pool_flow_history.jsonl). Scan manual di halaman ini tidak mencatat riwayat.")
+    if not events:
+        st.info("Belum ada kejadian. Riwayat mulai terisi setelah scan terjadwal berikutnya.")
+        return
+    document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
+                f"<style>{_COPY_CSS}</style></head><body>"
+                f"{_history_table_html(events)}</body></html>")
     st.iframe(document, height="content", width="stretch")
 
 
@@ -307,3 +353,4 @@ def render_pool_flow_page() -> None:
         else:
             _render_summary(result)
             _render_scan_result(result)
+    _render_history()
