@@ -1,0 +1,2 @@
+{"at": "2026-12-12T13:52:14Z", "event": "masuk", "pool": "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp", "symbol": "Punch", "label": "SELISIH BESAR", "fee_tvl": 12.17813156393912, "excess": 0.3934795298859102, "net": 17925.385864638723, "reason": "baru masuk RINGKASAN"}
+{"at": "2026-12-12T13:52:14Z", "event": "keluar", "pool": "ATe287quS14THv5SjdCbXvBhNaPHepoytjdhHCJJ8Syd", "symbol": "CLAUDIA", "label": "FEE PRINTER", "fee_tvl": 1.0873345382671564, "excess": -0.0675654898877397, "net": -1201.0372104108465, "reason": "net deposit negatif"}
