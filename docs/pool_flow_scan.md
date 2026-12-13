@@ -98,7 +98,7 @@ Hasil langkah 5 = tabel FEE PRINTER dan isi RINGKASAN. Tidak ada tabel atau labe
 ## 6. RINGKASAN dan alert Telegram
 
 - **RINGKASAN** di halaman = `summary_table_rows(result)`: hanya pool **FEE PRINTER** (sejak 2026-12-12; SELISIH BESAR dihapus atas permintaan user, dan `excess_rows` serta `SUMMARY_LABEL_EXCESS` tidak ada lagi di kode). Urut **Fee/TVL terbesar dulu** (`fee_tvl_desc_key`, permintaan user 2026-11-30; Fee/TVL kosong di bawah). Pool yang kena blokir keamanan tidak masuk; alasannya muncul di kolom Peringatan keamanan.
-  Kolom: Token/pool, Asal tabel, Fee tier, Fee/volume, Selisih fee/volume − tarif, Net deposit, Fee/TVL, Peringatan keamanan (sejak 2026-11-30).
+  Kolom: Token/pool, Asal tabel, Fee tier, Fee/volume, Selisih fee/volume − tarif, Net deposit, TVL (sejak 2026-12-13, tepat di kanan Net deposit), Fee/TVL, Peringatan keamanan (sejak 2026-11-30).
 - **Alert Telegram** (`scripts/pool_flow_alert.py`) memakai `summary_rows(result)`: hanya pool FEE PRINTER, tidak memuat SELISIH BESAR (2026-11-25).
   - Jadwal: GitHub Actions `.github/workflows/pool-flow-best.yml`, cron `7,22,37,52 * * * *` (tiap 15 menit, UTC).
   - Pemicu utama: cron eksternal memanggil `workflow_dispatch` (GitHub API, ref `main`) tiap 15 menit.
