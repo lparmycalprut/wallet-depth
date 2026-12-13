@@ -4,8 +4,8 @@
 FEE PRINTER (permintaan user, 2026-11-24):
 - Listing Meteora pool-discovery, timeframe 24h, kategori top, dengan filter server
   (``flow_server_filter``, curl user) dan dua batas waktu yang dihitung ulang tiap scan.
-- Syarat lokal (sejak 2026-11-30, hanya fee/volume): fee/volume − tarif dasar ≤ 0,25 poin persentase,
-  dan net deposit tidak negatif (net kosong tidak dihitung negatif).
+- Syarat lokal (sejak 2026-12-12): fee/TVL 24H ≥ 5 % dan fee/volume − tarif dasar ≤ 0,25 poin persentase.
+  Net deposit hanya data, bukan filter. RINGKASAN hanya memuat FEE PRINTER (SELISIH BESAR dihapus).
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
 - Urutan: Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
 - Alert Telegram (tiap 15 menit): RINGKASAN, atau heartbeat bila tidak ada pool.
@@ -39,7 +39,8 @@ FLOW_SERVER_MIN_MARKET_CAP = 20_000  # USD, market cap token base
 FLOW_SERVER_MIN_HOLDERS = 1_500  # holder token base
 FLOW_SERVER_MIN_TVL = 30_000  # USD
 FLOW_SERVER_MIN_ACTIVE_TVL = 10_000  # USD
-FLOW_SERVER_MIN_FEE_TVL = 1  # fee_tvl_ratio (%, 24H)
+FLOW_MIN_FEE_TVL = 5  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-12)
+FLOW_SERVER_MIN_FEE_TVL = FLOW_MIN_FEE_TVL  # filter server fee_tvl_ratio (sama dengan syarat lokal)
 FLOW_SERVER_MIN_FEE_PCT = 0.5  # fee tier pool (%)
 FLOW_POOL_MIN_AGE_HOURS = 24  # pool_created_at ≤ sekarang − 24 jam
 
@@ -51,7 +52,6 @@ FLOW_SEC_LP_OUTFLOW_TVL_MAX = 50_000.0  # USD: peringatan LP keluar hanya bila T
 
 # RINGKASAN: label asal, sama dengan judul tabel di halaman.
 SUMMARY_LABEL = "FEE PRINTER"
-SUMMARY_LABEL_EXCESS = "SELISIH BESAR"  # RINGKASAN di halaman: fee/volume − tarif dasar > 0,25 (permintaan user, 2026-11-25)
 FLOW_MAX_PAGES = 100             # batas keamanan: 100 × 50 = 5.000 pool (cursor after_key)
 FLOW_PAGE_SIZE = 50
 FLOW_ALERT_CAP = 300             # riwayat alert yang disimpan
@@ -287,7 +287,7 @@ def security_checks(row: dict) -> tuple[list[str], list[str]]:
 def evaluate_pool(row: dict) -> dict:
     """Ambil field tampilan satu baris pool dan terapkan cek keamanan.
 
-    Filter FEE PRINTER (fee/volume, net deposit) dicek di ``fee_printer_ok``.
+    Filter FEE PRINTER (fee/TVL, fee/volume) dicek di ``fee_printer_ok``.
     Di sini pool hanya gagal bila kena blokir keamanan (``reasons`` berisi ``keamanan: …``).
     Peringatan tetap tampil sebagai label.
     """
@@ -421,17 +421,17 @@ def fee_volume_excess(item: dict):
 
 
 def fee_printer_ok(item: dict) -> bool:
-    """Syarat FEE PRINTER (permintaan user, 2026-11-30: hanya fee/volume), inklusif:
+    """Syarat FEE PRINTER (permintaan user, 2026-12-12), inklusif:
 
-    - fee/volume − tarif dasar ≤ 0,25 poin persentase (data fee/volume kurang berarti gugur),
-    - net deposit tidak negatif (net kosong tidak dihitung negatif).
-    Keamanan dicek di ``evaluate_pool`` (``passing``), bukan di sini.
+    - fee/TVL 24H ≥ 5 % (data kosong berarti gugur),
+    - fee/volume − tarif dasar ≤ 0,25 poin persentase (data fee/volume kurang berarti gugur).
+    Net deposit tidak lagi menjadi syarat (hanya ditampilkan). Keamanan dicek di ``evaluate_pool`` (``passing``).
     """
-    excess = fee_volume_excess(item)
-    if excess is None or excess > FLOW_MAX_FEE_VOLUME_EXCESS:
+    fee_tvl = item.get("fee_tvl")
+    if fee_tvl is None or fee_tvl < FLOW_MIN_FEE_TVL:
         return False
-    net = item.get("net_deposits")
-    return net is None or net >= 0
+    excess = fee_volume_excess(item)
+    return excess is not None and excess <= FLOW_MAX_FEE_VOLUME_EXCESS
 
 
 def fee_tvl_desc_key(item: dict):
@@ -454,34 +454,12 @@ def summary_rows(result: dict) -> list:
     return [(row, SUMMARY_LABEL) for row in fee_printer_rows(result.get("passing") or [])]
 
 
-def excess_rows(result: dict) -> list:
-    """Pool dengan fee/volume − tarif dasar > ``FLOW_MAX_FEE_VOLUME_EXCESS``, tanpa filter lain
-    (volatility, fee/active TVL, dan blokir keamanan tidak dipakai). Urut Fee/TVL terbesar dulu
-    (permintaan user, 2026-11-30; sebelumnya selisih terbesar dulu).
-
-    Pengecualian (permintaan user, 2026-11-25): pool dengan net deposit negatif tidak ditampilkan.
-    Net deposit yang kosong tidak dihitung sebagai negatif.
-    """
-    rows = []
-    for item in result.get("results") or []:
-        excess = fee_volume_excess(item)
-        net = item.get("net_deposits")
-        if excess is None or excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
-            continue
-        if net is not None and net < 0:
-            continue
-        rows.append(item)
-    return sorted(rows, key=fee_tvl_desc_key)
-
-
 def summary_table_rows(result: dict) -> list:
-    """Isi tabel RINGKASAN di halaman: pool FEE PRINTER dulu, lalu pool SELISIH BESAR.
-    Tiap grup diurutkan Fee/TVL terbesar dulu. Daftar (row, label).
+    """Isi tabel RINGKASAN di halaman: pool FEE PRINTER, urut Fee/TVL terbesar dulu. Daftar (row, label).
 
-    Alert Telegram tetap memakai ``summary_rows`` (FEE PRINTER saja).
+    Sejak 2026-12-12 SELISIH BESAR dihapus dari RINGKASAN. Alert dan halaman memakai daftar yang sama.
     """
-    return ([(row, SUMMARY_LABEL) for row in fee_printer_rows(result.get("passing") or [])]
-            + [(row, SUMMARY_LABEL_EXCESS) for row in excess_rows(result)])
+    return [(row, SUMMARY_LABEL) for row in fee_printer_rows(result.get("passing") or [])]
 
 
 def ranked(passing: list) -> list:

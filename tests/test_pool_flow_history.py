@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Riwayat RINGKASAN (permintaan user, 2026-12-12): pool masuk, keluar, atau pindah grup dicatat. Offline."""
+"""Riwayat RINGKASAN (permintaan user, 2026-12-12): pool masuk atau keluar dicatat. Offline."""
 import sys
 import tempfile
 import unittest
@@ -57,20 +57,26 @@ class RecordSummaryTest(unittest.TestCase):
 
     def test_pool_hilang_dari_listing_keluar_dengan_nilai_terakhir(self):
         state = pf.empty_state()
-        pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=1.4)]))
+        pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=6.4)]))
         events = pfh.record_summary(state, _result([]), at="T3")
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
         self.assertEqual(events[0]["reason"], pfh.REASON_NOT_LISTED)
-        self.assertEqual(events[0]["fee_tvl"], 1.4)  # nilai terakhir, bukan kosong
+        self.assertEqual(events[0]["fee_tvl"], 6.4)  # nilai terakhir, bukan kosong
         self.assertEqual(state["summary_snapshot"], {})
 
-    def test_net_negatif_keluar_dengan_alasan(self):
+    def test_net_negatif_tetap_di_ringkasan_tanpa_kejadian(self):
+        """Sejak 2026-12-12 net deposit bukan filter: pool net negatif tetap dihitung di RINGKASAN."""
         state = pf.empty_state()
         pfh.record_summary(state, _result([_fp_row(X, "XRAY", net=20_000.0)]))
-        events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", net=-5_000.0)]))
+        self.assertEqual(pfh.record_summary(state, _result([_fp_row(X, "XRAY", net=-5_000.0)])), [])
+        self.assertIn(X, state["summary_snapshot"])
+
+    def test_fee_tvl_di_bawah_5_keluar_dengan_alasan(self):
+        state = pf.empty_state()
+        pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=6.0)]))
+        events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=4.5)]))
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
-        self.assertEqual(events[0]["reason"], "net deposit negatif")
-        self.assertEqual(events[0]["net"], -5_000.0)
+        self.assertEqual(events[0]["reason"], "Fee/TVL di bawah 5 %")
 
     def test_keamanan_keluar_dengan_alasan(self):
         state = pf.empty_state()
@@ -79,18 +85,18 @@ class RecordSummaryTest(unittest.TestCase):
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
         self.assertIn("keamanan", events[0]["reason"])
 
-    def test_pindah_grup_tercatat(self):
+    def test_selisih_naik_di_atas_ambang_keluar_dengan_alasan(self):
         state = pf.empty_state()
-        pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.5)]))  # SELISIH BESAR
-        events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.1)]))  # FEE PRINTER
-        self.assertEqual(_keys(events), [(pfh.EVENT_MOVED, "XRAY")])
-        self.assertEqual(events[0]["reason"], f"{pf.SUMMARY_LABEL_EXCESS} → {pf.SUMMARY_LABEL}")
+        pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.1)]))  # FEE PRINTER
+        events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.5)]))  # selisih > 0,25
+        self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
+        self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif di atas 0,25")
 
     def test_perubahan_angka_tanpa_pindah_tidak_dicatat(self):
         state = pf.empty_state()
-        pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=3.0)]))
-        self.assertEqual(pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=2.0)])), [])
-        self.assertEqual(state["summary_snapshot"][X]["fee_tvl"], 2.0)
+        pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=6.0)]))
+        self.assertEqual(pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=7.0)])), [])
+        self.assertEqual(state["summary_snapshot"][X]["fee_tvl"], 7.0)
 
     def test_listing_tidak_lengkap_tidak_mencatat_keluar(self):
         state = pf.empty_state()
@@ -104,10 +110,10 @@ class RecordSummaryTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "pool_flow_state.json"
             state = pf.empty_state()
-            pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=1.2)]))
+            pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=6.2)]))
             pf.save_state(state, path)
             loaded = pf.load_state(path)
-            self.assertEqual(loaded["summary_snapshot"][X]["fee_tvl"], 1.2)
+            self.assertEqual(loaded["summary_snapshot"][X]["fee_tvl"], 6.2)
 
 
 class HistoryFileTest(unittest.TestCase):
@@ -121,7 +127,7 @@ class HistoryFileTest(unittest.TestCase):
     def test_tambah_dan_baca_terbaru_dulu(self):
         events = [{"event": "masuk", "symbol": "A"}, {"event": "keluar", "symbol": "B"}]
         self.assertTrue(pfh.append_events(events, self.path))
-        self.assertTrue(pfh.append_events([{"event": "pindah grup", "symbol": "C"}], self.path))
+        self.assertTrue(pfh.append_events([{"event": "keluar", "symbol": "C"}], self.path))
         read = pfh.read_events(self.path, limit=10)
         self.assertEqual([e["symbol"] for e in read], ["C", "B", "A"])
 
@@ -149,7 +155,7 @@ class HistoryTableTest(unittest.TestCase):
         import pool_flow_ui as ui
         events = [
             {"at": "2026-12-12T01:00:00Z", "event": "keluar", "pool": X, "symbol": "XRAY", "label": "FEE PRINTER",
-             "fee_tvl": 0.9, "excess": 0.1, "net": -5000.0, "reason": "net deposit negatif"},
+             "fee_tvl": 0.9, "excess": 0.1, "net": -5000.0, "reason": "Fee/TVL di bawah 5 %"},
             {"at": "2026-12-12T00:45:00Z", "event": "masuk", "pool": OK_A, "symbol": "ALPHA", "label": "FEE PRINTER",
              "fee_tvl": 4.0, "excess": 0.0, "net": 25000.0, "reason": "baru masuk RINGKASAN"},
         ]
@@ -158,7 +164,7 @@ class HistoryTableTest(unittest.TestCase):
         for title in ("Kejadian", "Fee/TVL terakhir", "Alasan"):
             self.assertIn(title, header)
         self.assertIn("keluar", html)
-        self.assertIn("net deposit negatif", html)
+        self.assertIn("Fee/TVL di bawah 5 %", html)
         self.assertIn(">0,90%</td>", html)
         self.assertLess(html.index("XRAY"), html.index("ALPHA"))  # urutan dari pemanggil (terbaru dulu)
 
@@ -187,13 +193,13 @@ class AlertRunTest(unittest.TestCase):
         return code, sender
 
     def test_pool_keluar_tercatat_di_riwayat_walau_ringkasan_kosong(self):
-        self._run([_fp_row(X, "XRAY", ftvl=1.5)])  # baseline + FEE PRINTER
+        self._run([_fp_row(X, "XRAY", ftvl=6.5)])  # baseline + FEE PRINTER
         code, sender = self._run([])  # RINGKASAN kosong → heartbeat, tetap catat keluar
         self.assertEqual(code, 0)
         self.assertIn("Pool Flow cron jalan", sender.call_args[0][0])
         events = pfh.read_events(self.state.with_name(pfh.HISTORY_PATH.name))
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
-        self.assertEqual(events[0]["fee_tvl"], 1.5)
+        self.assertEqual(events[0]["fee_tvl"], 6.5)
         self.assertEqual(pf.load_state(self.state)["summary_snapshot"], {})
 
     def test_heartbeat_tanpa_perubahan_tidak_menulis_riwayat(self):

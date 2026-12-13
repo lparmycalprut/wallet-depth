@@ -1,5 +1,21 @@
 # Kegiatan
 
+## 2026-12-13 — Hapus SELISIH BESAR, Fee/TVL minimal 5 %, net deposit bukan filter
+
+Permintaan user (tiga poin):
+- Hapus filter SELISIH BESAR seluruhnya. RINGKASAN hanya memuat FEE PRINTER.
+- Ganti filter Fee/TVL menjadi minimal 5 %.
+- Net deposit tidak lagi menjadi filter (FEE PRINTER dan RINGKASAN). Cukup data. Kolom net tetap tampil.
+
+Perubahan:
+- `pool_flow.py`: `FLOW_MIN_FEE_TVL = 5` (syarat lokal FEE PRINTER dan filter server `fee_tvl_ratio>=5`, menggantikan `FLOW_SERVER_MIN_FEE_TVL = 1`). `fee_printer_ok` mengecek Fee/TVL ≥ 5 % dan fee/volume − tarif ≤ 0,25, tanpa net. `excess_rows`, `SUMMARY_LABEL_EXCESS` dihapus. `summary_table_rows` = FEE PRINTER saja.
+- `pool_flow_ui.py`: badge dan tabel SELISIH BESAR dihapus. Caption dan teks aturan diperbarui. Tabel riwayat tidak lagi memuat grup pindah.
+- `pool_flow_history.py`: kejadian `pindah grup` dihapus. Alasan keluar: Fee/TVL di bawah 5 %, selisih di atas 0,25, blokir keamanan, atau tidak lagi di listing. Entri snapshot SELISIH BESAR lama diabaikan.
+- Tes: blok `ExcessRowsTest` diganti `FeeTvlFivePercentRuleTest`. Tes FEE PRINTER, filter server, app, dan riwayat diperbarui. Pytest penuh 737 lolos. Pyflakes bersih.
+- Dokumen: `docs/pool_flow_scan.md`, `AGENTS.md` (bullet CURRENT RULES), dan entri ini.
+
+Interpretasi: "minimal 5 %" dipakai sebagai syarat Fee/TVL lokal FEE PRINTER dan juga sebagai filter server. Keduanya memakai nilai yang sama. Belum dikonfirmasi user.
+
 ## 2026-12-12 — Riwayat RINGKASAN: pool masuk, keluar, pindah grup
 
 Permintaan user: tahu kenapa pool hilang dari RINGKASAN. Pilihan user: file riwayat terpisah dan tampilan di app.

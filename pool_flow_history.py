@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
-"""Riwayat RINGKASAN: catat pool yang masuk, keluar, atau pindah grup (permintaan user, 2026-12-12).
+"""Riwayat RINGKASAN: catat pool yang masuk atau keluar (permintaan user, 2026-12-12).
 
-- Snapshot = nilai terakhir tiap pool di tabel RINGKASAN (FEE PRINTER + SELISIH BESAR),
+- Snapshot = nilai terakhir tiap pool di tabel RINGKASAN (FEE PRINTER),
   disimpan di state ``summary_snapshot`` (``None`` = belum ada baseline).
 - Tiap scan terjadwal dibandingkan dengan snapshot. Perbedaan dicatat sebagai kejadian:
-  ``masuk``, ``keluar`` (dengan alasan dan nilai terakhir), atau ``pindah grup``.
+  ``masuk`` atau ``keluar`` (dengan alasan dan nilai terakhir).
 - Kejadian ditambahkan ke ``pool_flow_history.jsonl`` (satu JSON per baris, maksimal ``HISTORY_CAP``).
 - Bila listing tidak lengkap (error atau terpotong), tidak ada kejadian yang dicatat dan snapshot tidak diubah,
   supaya pool yang hanya tidak terambil tidak dianggap keluar.
@@ -22,9 +22,8 @@ HISTORY_CAP = 1000  # baris kejadian terakhir yang disimpan
 
 EVENT_NEW = "masuk"
 EVENT_OUT = "keluar"
-EVENT_MOVED = "pindah grup"
 
-REASON_NOT_LISTED = "tidak lagi di listing Meteora (kemungkinan Fee/TVL di bawah 1 % atau filter server lain)"
+REASON_NOT_LISTED = "tidak lagi di listing Meteora (kemungkinan Fee/TVL di bawah 5 % atau filter server lain)"
 REASON_FALLBACK = "tidak lagi memenuhi aturan RINGKASAN"
 
 
@@ -47,13 +46,16 @@ def _exit_reason(item: dict | None) -> str:
     """Alasan pool keluar dari RINGKASAN, dibaca dari hasil scan terbaru (``None`` = tidak di listing)."""
     if item is None:
         return REASON_NOT_LISTED
-    net = item.get("net_deposits")
-    if net is not None and net < 0:
-        return "net deposit negatif"
     if item.get("reasons"):
         return "; ".join(item["reasons"])
-    if pf.fee_volume_excess(item) is None:
+    fee_tvl = item.get("fee_tvl")
+    if fee_tvl is None or fee_tvl < pf.FLOW_MIN_FEE_TVL:
+        return f"Fee/TVL di bawah {pf.FLOW_MIN_FEE_TVL:g} %"
+    excess = pf.fee_volume_excess(item)
+    if excess is None:
         return "fee/volume kosong"
+    if excess > pf.FLOW_MAX_FEE_VOLUME_EXCESS:
+        return f"selisih fee/volume − tarif di atas {pf.FLOW_MAX_FEE_VOLUME_EXCESS:g}".replace(".", ",")
     return REASON_FALLBACK
 
 
@@ -83,6 +85,9 @@ def record_summary(state: dict, result: dict, *, at: str | None = None) -> list[
     current = {row["pool"]: (row, label) for row, label in pf.summary_table_rows(result)}
     snapshot = {pool: _values(row, label) for pool, (row, label) in current.items()}
     prev = state.get("summary_snapshot")
+    if prev is not None:
+        # Entri lama dari label yang sudah dihapus (SELISIH BESAR) dianggap tidak pernah ada di RINGKASAN.
+        prev = {pool: value for pool, value in prev.items() if value.get("label") == pf.SUMMARY_LABEL}
     if prev is None:
         # Baseline pertama: hanya bila sudah ada pool. RINGKASAN kosong tidak menulis state
         # (heartbeat tetap tidak mengubah state), sehingga pool pertama nanti tercatat sebagai baseline.
@@ -95,9 +100,6 @@ def record_summary(state: dict, result: dict, *, at: str | None = None) -> list[
     for pool, (row, label) in current.items():
         if pool not in prev:
             events.append(_event(at, EVENT_NEW, pool, snapshot[pool], label, "baru masuk RINGKASAN"))
-        elif prev[pool].get("label") != label:
-            old = prev[pool].get("label") or ""
-            events.append(_event(at, EVENT_MOVED, pool, snapshot[pool], label, f"{old} → {label}"))
     for pool, old_values in prev.items():
         if pool in current:
             continue

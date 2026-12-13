@@ -13,7 +13,7 @@ Aturan (permintaan user, 2026-11-24):
   supaya alert tidak dianggap sudah terkirim.
 
 Riwayat RINGKASAN (permintaan user, 2026-12-12): tiap scan dibandingkan dengan snapshot di state.
-Pool yang masuk, keluar, atau pindah grup dicatat ke ``pool_flow_history.jsonl`` di folder yang sama
+Pool yang masuk atau keluar dari RINGKASAN dicatat ke ``pool_flow_history.jsonl`` di folder yang sama
 dengan state. Tidak ada pesan Telegram tambahan untuk riwayat.
 
 Keluaran: mencetak ``POOL_FLOW_CHANGED=1`` bila state atau riwayat ditulis ulang,
@@ -50,7 +50,7 @@ def run_summary(state: dict, *, scan=None, events: list | None = None) -> list[t
     if events is not None:
         events.extend(new_events)
     if new_events:
-        print(f"riwayat: {len(new_events)} kejadian (masuk/keluar/pindah grup)")
+        print(f"riwayat: {len(new_events)} kejadian (masuk/keluar)")
     entries = pf.summary_rows(result)
     text, markup = pf.apply_summary_alert(state, entries)
     if text is None:
