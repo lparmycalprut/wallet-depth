@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 1752,
+    "next_no": 1753,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -44,7 +44,7 @@
       "DfHEafDf9vk6tJzo7UEUQK6hMWnikzFvvW55WsxDyJuU": 1447,
       "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M": 1541,
       "3v3sLe2mrNjjwWtB6fBQMFv1WGC1Xj2VMEicJTA1TcG8": 1366,
-      "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF": 1751,
+      "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF": 1752,
       "48M3tRdbVYmEbf5rCTFVAgqCCaZdChVmeg3VPBrmgT8m": 735,
       "4XtavTkbwQpoTiQWswbyvBF3z4Cj5CjjfGGiDMZFk116": 1605,
       "GvR6ZGhxFrh2MDdzX2wLtEhCwaFKZPCRE1e2Hn4gFhtr": 1110,
@@ -66,27 +66,13 @@
       "7zEvbdNAVVCok2o37XGzo49Ub2rZfyaGy1xYV9F5rt47": 1452,
       "7r2SQ9Pbs3GLqEF6qcyKoG89hywWsVcEhoqo5h1CpZBf": 1544,
       "E3SotafntrgRg9XjppxqoJWSR4GUaJV7sA8u4a89rYo6": 1686,
-      "CGYimoYQUVTpcQ8bpsag2nyHdUHEJnxvr2XDtyRb5SBN": 1751,
-      "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp": 1751,
-      "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV": 1751,
-      "EPkvEGjiavXW1qEMkuktppg7rQciBjAo1JR63HnwFByN": 1751
+      "CGYimoYQUVTpcQ8bpsag2nyHdUHEJnxvr2XDtyRb5SBN": 1752,
+      "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp": 1752,
+      "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV": 1752,
+      "EPkvEGjiavXW1qEMkuktppg7rQciBjAo1JR63HnwFByN": 1752
     }
   },
   "alerts": [
-    {
-      "no": 1452,
-      "kind": "summary",
-      "at": "2026-12-10T15:22:21Z",
-      "pools": [
-        "ATe287quS14THv5SjdCbXvBhNaPHepoytjdhHCJJ8Syd",
-        "3WY9N19nTtPSqrbWTeaFn2HfJ9MfdyLRSrRvy97GnDgY",
-        "5D6YvjigZaStjPhvehtXj7Xx8DNRGtJAuwgMv1br8k7M",
-        "7zEvbdNAVVCok2o37XGzo49Ub2rZfyaGy1xYV9F5rt47",
-        "38XwbJPewvxWkcaW78YtLyVg6ZUUWttkALTykmUmSiWk",
-        "4XtavTkbwQpoTiQWswbyvBF3z4Cj5CjjfGGiDMZFk116",
-        "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z"
-      ]
-    },
     {
       "no": 1453,
       "kind": "summary",
@@ -3129,43 +3115,55 @@
         "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp",
         "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF"
       ]
+    },
+    {
+      "no": 1752,
+      "kind": "summary",
+      "at": "2026-12-13T17:37:12Z",
+      "pools": [
+        "EPkvEGjiavXW1qEMkuktppg7rQciBjAo1JR63HnwFByN",
+        "CGYimoYQUVTpcQ8bpsag2nyHdUHEJnxvr2XDtyRb5SBN",
+        "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV",
+        "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp",
+        "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF"
+      ]
     }
   ],
   "summary_snapshot": {
     "EPkvEGjiavXW1qEMkuktppg7rQciBjAo1JR63HnwFByN": {
       "symbol": "BEAT",
       "label": "FEE PRINTER",
-      "fee_tvl": 23.046941478511908,
-      "excess": 0.0889168759550194,
-      "net": -49464.232250929344
+      "fee_tvl": 21.845174243290913,
+      "excess": 0.057283561563262975,
+      "net": -50705.39190603327
     },
     "CGYimoYQUVTpcQ8bpsag2nyHdUHEJnxvr2XDtyRb5SBN": {
       "symbol": "CALYPSO",
       "label": "FEE PRINTER",
-      "fee_tvl": 17.719017071339994,
-      "excess": 0.008308177699212438,
-      "net": -124662.46877630313
+      "fee_tvl": 18.63242112704739,
+      "excess": 0.01338217661602581,
+      "net": -127103.55302151176
     },
     "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV": {
       "symbol": "TWO",
       "label": "FEE PRINTER",
-      "fee_tvl": 6.681204050527121,
-      "excess": 0.001085273150480237,
-      "net": -14124.20799586759
+      "fee_tvl": 6.630294205135868,
+      "excess": 0.0007833485320585254,
+      "net": -14804.888600492384
     },
     "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp": {
       "symbol": "Punch",
       "label": "FEE PRINTER",
-      "fee_tvl": 5.638473832630531,
-      "excess": 0.0669302141494359,
-      "net": -50112.609075791785
+      "fee_tvl": 5.5693432427700635,
+      "excess": 0.06336945494234181,
+      "net": -75891.30220874795
     },
     "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF": {
       "symbol": "Pois",
       "label": "FEE PRINTER",
-      "fee_tvl": 5.1744850527351485,
-      "excess": -0.17735273475963442,
-      "net": -36447.28346035967
+      "fee_tvl": 5.058019803066586,
+      "excess": -0.17513239272123604,
+      "net": -43023.07297010091
     }
   }
 }
