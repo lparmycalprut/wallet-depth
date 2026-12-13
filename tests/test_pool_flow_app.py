@@ -136,8 +136,9 @@ class AppMainTest(unittest.TestCase):
         self.assertIn("Timeframe 24H", captions)
         self.assertNotIn("12H", captions)
         markdown = " ".join(str(m.value) for m in at.markdown)
+        self.assertIn("fee/TVL ≥ 5 %", markdown)
         self.assertIn("fee/volume − tarif dasar ≤ 0,25", markdown)
-        self.assertIn("net deposit tidak negatif", markdown)
+        self.assertNotIn("net deposit tidak negatif", markdown)
 
     def test_tombol_copy_ca_tepat_di_samping_hawkfi(self):
         at = self._scan()
@@ -251,18 +252,20 @@ class SummarySelisihTest(unittest.TestCase):
         self.assertIn("0,39%", html)
 
 
-class SummarySelisihBesarTest(unittest.TestCase):
-    def test_ringkasan_memberi_label_selisih_besar_dan_peringatan_blokir(self):
+class SummarySelisihBesarDihapusTest(unittest.TestCase):
+    """Sejak 2026-12-12 SELISIH BESAR dihapus dari RINGKASAN (permintaan user). Peringatan blokir tetap."""
+
+    def test_ringkasan_tanpa_selisih_besar_dan_peringatan_blokir_tetap(self):
         import pool_flow_ui as ui
         from tests.test_pool_flow import _row, _scan
-        def ex(pool, symbol, excess, top=None):
-            row = _row(pool, symbol, fee=2.0, vol=2.0, fa=10.0, net=20_000.0)
-            row["fee"] = row["volume"] * (2.0 + excess) / 100.0
-            if top is not None:
-                row["token_x"]["top_holders_pct"] = top
-            return row
-        result = _scan([ex("H" * 44, "ANSEM", 0.79, top=57.8)])
-        html = ui._summary_table_html(pf.summary_table_rows(result))
-        self.assertIn("SELISIH BESAR", html)
+        big = _row("H" * 44, "ANSEM", fee=2.0, vol=2.0, fa=10.0, net=20_000.0)
+        big["fee"] = big["volume"] * 2.79 / 100.0
+        big["fee_tvl_ratio"] = 9.0
+        big["token_x"]["top_holders_pct"] = 57.8
+        result = _scan([big])
+        rows = pf.summary_table_rows(result)
+        self.assertEqual(rows, [])
+        self.assertNotIn("SELISIH BESAR", ui._summary_table_html(rows))
+        blocked = pf.evaluate_pool(big)
+        html = ui._summary_table_html([(blocked, pf.SUMMARY_LABEL)])
         self.assertIn("top holders &gt; 30%", html)
-        self.assertIn(">0,79%</td>", html)

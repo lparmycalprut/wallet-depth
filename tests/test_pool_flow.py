@@ -31,7 +31,7 @@ CURL_USER_FILTER = (
     "&&base_token_holders>=1500"
     "&&pool_created_at<=1795397647775"
     "&&tvl>=30000"
-    "&&fee_tvl_ratio>=1"
+    "&&fee_tvl_ratio>=5"
     "&&fee_pct>=0.5"
     "&&active_tvl>=10000"
 )
@@ -365,8 +365,9 @@ class FeePrinterRuleTest(unittest.TestCase):
         row = _fp("G" * 44, fa=0.0, vol=0.0)
         self.assertTrue(pf.fee_printer_ok(pf.evaluate_pool(row)))
 
-    def test_net_negatif_tidak_lolos(self):
-        self.assertFalse(self._ok(0.0, net=-7_708.0))
+    def test_net_negatif_tetap_lolos_net_hanya_data(self):
+        """Sejak 2026-12-12 net deposit bukan filter (hanya data)."""
+        self.assertTrue(self._ok(0.0, net=-7_708.0))
 
     def test_net_nol_lolos(self):
         self.assertTrue(self._ok(0.0, net=0.0))
@@ -403,10 +404,10 @@ class FeePrinterOrderTest(unittest.TestCase):
         rows = [self._ex("A" * 44, "A", 0.0), self._ex("B" * 44, "B", 0.0), self._ex("C" * 44, "C", 0.0)]
         rows[0]["fee_tvl_ratio"] = 5.0
         rows[1]["fee_tvl_ratio"] = 12.0
-        rows[2]["fee_tvl_ratio"] = None
+        rows[2]["fee_tvl_ratio"] = None  # kosong: gugur (syarat fee/TVL ≥ 5 %)
         result = _scan(rows)
         ordered = [r["symbol"] for r in pf.fee_printer_rows(result["passing"])]
-        self.assertEqual(ordered, ["B", "A", "C"])  # 12 %, 5 %, kosong paling bawah
+        self.assertEqual(ordered, ["B", "A"])  # 12 %, 5 %; kosong tidak lolos
 
     def test_seri_ikut_urutan_listing(self):
         rows = [self._ex("X" * 44, "XX", 0.0), self._ex("Y" * 44, "YY", 0.0)]
@@ -416,7 +417,7 @@ class FeePrinterOrderTest(unittest.TestCase):
 
     def test_summary_hanya_pool_fee_printer_dengan_label(self):
         ok = self._ex("S" * 44, "OKK", 0.0)
-        high_excess = self._ex("L" * 44, "LOW", 0.5)  # selisih di atas 0,25 → SELISIH BESAR, bukan FEE PRINTER
+        high_excess = self._ex("L" * 44, "LOW", 0.5)  # selisih di atas 0,25 → bukan FEE PRINTER
         result = _scan([high_excess, ok])
         entries = pf.summary_rows(result)
         self.assertEqual([(row["symbol"], label) for row, label in entries],
@@ -694,77 +695,61 @@ class FeeVolumeExcessRuleTest(unittest.TestCase):
         self.assertAlmostEqual(pf.fee_volume_excess(row), 0.40, places=6)
 
 
-class ExcessRowsTest(unittest.TestCase):
-    """RINGKASAN di halaman memuat pool SELISIH BESAR (fee/volume − tarif > 0,25) tanpa filter lain
-    (permintaan user, 2026-11-25). Alert Telegram tetap FEE PRINTER saja."""
+class FeeTvlFivePercentRuleTest(unittest.TestCase):
+    """Sejak 2026-12-12: syarat FEE PRINTER fee/TVL 24H ≥ 5 %, net deposit hanya data (permintaan user).
+    RINGKASAN hanya memuat FEE PRINTER; SELISIH BESAR dihapus."""
 
-    def _ex(self, pool, symbol, excess, *, vol=2.0, fa=10.0, net=20_000.0, top_holders=None):
-        row = _row(pool, symbol, fee=2.0, vol=vol, fa=fa, net=net)
-        row["fee"] = row["volume"] * (2.0 + excess) / 100.0
-        if top_holders is not None:
-            row["token_x"]["top_holders_pct"] = top_holders
-        return row
+    def _ok(self, fee_tvl, *, net=20_000.0, pool="T" * 44, symbol="T"):
+        row = _row(pool, symbol, fee=2.0, vol=2.0, fa=10.0, net=net)
+        row["fee"] = row["volume"] * 2.0 / 100.0  # fee/volume = tarif dasar, selisih 0
+        row["fee_tvl_ratio"] = fee_tvl
+        return pf.fee_printer_ok(pf.evaluate_pool(row))
 
-    def _result(self):
-        rows = [
-            self._ex("A" * 44, "JIMMY", 0.85, vol=3.67, fa=15.0, net=366_000.0),  # gagal volatility
-            self._ex("B" * 44, "MIHAO", 0.40, net=-31_000.0),                      # net negatif
-            self._ex("C" * 44, "ANSEM", 0.79, top_holders=57.8),                  # blokir keamanan
-            self._ex("D" * 44, "FP", 0.10),                                        # lolos FEE PRINTER
-            self._ex("E" * 44, "KECIL", 0.20),                                     # di bawah ambang
-            self._ex("F" * 44, "PAS", 0.25),                                       # tepat ambang: bukan selisih besar
-        ]
-        return _scan(rows)
+    def test_fee_tvl_di_bawah_5_gugur(self):
+        self.assertFalse(self._ok(4.99))
 
-    def test_selisih_besar_urut_fee_tvl_terbesar_dan_tanpa_filter_lain(self):
-        rows = self._result()["results"]
-        ftvl = {"JIMMY": 4.0, "ANSEM": 9.0, "MIHAO": 20.0, "FP": 1.0, "KECIL": 2.0, "PAS": 3.0}
-        for row in rows:
-            row["fee_tvl"] = ftvl[row["symbol"]]
-        symbols = [r["symbol"] for r in pf.excess_rows({"results": rows})]
-        self.assertEqual(symbols, ["ANSEM", "JIMMY"])  # 9 % sebelum 4 %; MIHAO (net negatif, 20 %) tetap tidak ditampilkan
+    def test_fee_tvl_tepat_5_lolos(self):
+        self.assertTrue(self._ok(5.0))
 
-    def test_selisih_besar_fee_tvl_kosong_di_bawah(self):
-        a = self._ex("M" * 44, "NONE", 0.90)
-        a["fee_tvl_ratio"] = None  # field mentah Meteora (dibaca evaluate_pool sebagai fee_tvl)
-        b = self._ex("N" * 44, "LOW", 0.60)
-        b["fee_tvl_ratio"] = 1.0
-        symbols = [r["symbol"] for r in pf.excess_rows(_scan([a, b]))]
-        self.assertEqual(symbols, ["LOW", "NONE"])
+    def test_net_negatif_tetap_lolos_sebagai_data(self):
+        self.assertTrue(self._ok(8.0, net=-31_000.0))
 
-    def test_ringkasan_halaman_fee_printer_dulu_lalu_selisih_besar(self):
-        pairs = [(r["symbol"], label) for r, label in pf.summary_table_rows(self._result())]
-        self.assertEqual(pairs, [("FP", pf.SUMMARY_LABEL),
-                                 ("KECIL", pf.SUMMARY_LABEL),
-                                 ("PAS", pf.SUMMARY_LABEL),
-                                 ("JIMMY", pf.SUMMARY_LABEL_EXCESS),
-                                 ("ANSEM", pf.SUMMARY_LABEL_EXCESS)])
+    def test_net_kosong_tetap_lolos(self):
+        self.assertTrue(self._ok(8.0, net=None))
 
-    def test_ringkasan_tiap_grup_urut_fee_tvl_terbesar(self):
-        rows = self._result()["results"]
-        ftvl = {"JIMMY": 4.0, "ANSEM": 9.0, "FP": 1.0, "KECIL": 7.0, "PAS": 3.0}
-        for row in rows:
-            if row["symbol"] in ftvl:
-                row["fee_tvl"] = ftvl[row["symbol"]]
-        pairs = [(r["symbol"], label) for r, label in pf.summary_table_rows({"results": rows, "passing": [r for r in rows if r["passes"]]})]
-        self.assertEqual(pairs, [("KECIL", pf.SUMMARY_LABEL),
-                                 ("PAS", pf.SUMMARY_LABEL),
-                                 ("FP", pf.SUMMARY_LABEL),
-                                 ("ANSEM", pf.SUMMARY_LABEL_EXCESS),
-                                 ("JIMMY", pf.SUMMARY_LABEL_EXCESS)])
+    def test_selisih_besar_tidak_masuk_ringkasan(self):
+        big = _row("S" * 44, "BIG", fee=2.0, vol=2.0, fa=10.0, net=20_000.0)
+        big["fee"] = big["volume"] * (2.0 + 0.79) / 100.0
+        big["fee_tvl_ratio"] = 9.0
+        result = _scan([big])
+        self.assertEqual(pf.summary_table_rows(result), [])
+        self.assertEqual(pf.summary_rows(result), [])
+
+    def test_ringkasan_hanya_fee_printer_urut_fee_tvl(self):
+        def mk(pool, symbol, fee_tvl, excess=0.0):
+            row = _row(pool, symbol, fee=2.0, vol=2.0, fa=10.0, net=20_000.0)
+            row["fee"] = row["volume"] * (2.0 + excess) / 100.0
+            row["fee_tvl_ratio"] = fee_tvl
+            return row
+        result = _scan([
+            mk("A" * 44, "LOW", 6.0),
+            mk("B" * 44, "HIGH", 12.0),
+            mk("C" * 44, "BESAR", 20.0, excess=0.5),
+        ])
+        pairs = [(r["symbol"], label) for r, label in pf.summary_table_rows(result)]
+        self.assertEqual(pairs, [("HIGH", pf.SUMMARY_LABEL), ("LOW", pf.SUMMARY_LABEL)])
 
     def test_alert_tetap_fee_printer_saja(self):
-        pairs = [(r["symbol"], label) for r, label in pf.summary_rows(self._result())]
-        self.assertEqual(pairs, [("FP", pf.SUMMARY_LABEL), ("KECIL", pf.SUMMARY_LABEL), ("PAS", pf.SUMMARY_LABEL)])
+        ok = _row("P" * 44, "OK", fee=2.0, vol=2.0, fa=10.0, net=20_000.0)
+        ok["fee_tvl_ratio"] = 7.0
+        big = _row("Q" * 44, "BIG", fee=2.0, vol=2.0, fa=10.0, net=20_000.0)
+        big["fee"] = big["volume"] * 2.79 / 100.0
+        big["fee_tvl_ratio"] = 9.0
+        pairs = [(r["symbol"], label) for r, label in pf.summary_rows(_scan([ok, big]))]
+        self.assertEqual(pairs, [("OK", pf.SUMMARY_LABEL)])
 
-    def test_net_negatif_tidak_ditampilkan_net_kosong_tetap(self):
-        neg = self._ex("I" * 44, "NEG", 0.90, net=-5_000.0)
-        kosong = self._ex("J" * 44, "KOSONG", 0.70)
-        kosong["net_deposits"] = None
-        symbols = [r["symbol"] for r in pf.excess_rows(_scan([neg, kosong]))]
-        self.assertEqual(symbols, ["KOSONG"])
-
-    def test_tanpa_data_selisih_tidak_masuk(self):
-        row = self._ex("G" * 44, "NOFEE", 0.5)
+    def test_tanpa_data_fee_volume_tidak_masuk(self):
+        row = _row("G" * 44, "NOFEE", fee=2.0, vol=2.0, fa=10.0, net=20_000.0)
+        row["fee_tvl_ratio"] = 9.0
         row["volume"] = 0.0
-        self.assertEqual(pf.excess_rows(_scan([row])), [])
+        self.assertEqual(pf.summary_table_rows(_scan([row])), [])

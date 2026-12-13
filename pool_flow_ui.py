@@ -32,9 +32,9 @@ TABLE_HEADERS = ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/v
 def _filter_caption() -> str:
     return ("Timeframe 24H · kategori top · dlmm · "
             "market cap ≥ $20.000 · holders ≥ 1.500 · TVL ≥ $30.000 · active TVL ≥ $10.000 · "
-            "fee/TVL ≥ 1 · fee ≥ 0.5% · pool dibuat ≥ 24 jam lalu · "
+            "fee/TVL ≥ 5 · fee ≥ 0.5% · pool dibuat ≥ 24 jam lalu · "
             "tanpa konsentrasi/kepemilikan tunggal tinggi · "
-            "FEE PRINTER: fee/volume − tarif dasar ≤ 0,25 · net deposit tidak negatif.")
+            "FEE PRINTER: fee/TVL ≥ 5 % · fee/volume − tarif dasar ≤ 0,25.")
 
 
 def _render_scan_result(result: dict) -> None:
@@ -62,7 +62,7 @@ def _render_scan_result(result: dict) -> None:
     top = pf.most_crowded(result)
     top_pool = top["pool"] if top else None
     st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
-    st.markdown(f"*· {len(rows)} pool · fee/volume − tarif dasar ≤ 0,25 · net deposit tidak negatif · "
+    st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ 5 % · fee/volume − tarif dasar ≤ 0,25 · "
                 f"urut Fee/TVL terbesar dulu*")
     _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
                        accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
@@ -76,8 +76,6 @@ _SUMMARY_BADGE = {
     # Badge FEE PRINTER: teks hijau tua menyala (iframe tidak memakai CSS app, jadi gaya inline).
     pf.SUMMARY_LABEL: ("background:rgba(59,130,246,.28);color:#14532d;font-weight:800;"
                             "text-shadow:0 0 6px rgba(34,197,94,.85),0 0 14px rgba(22,163,74,.5)"),
-    # Badge SELISIH BESAR: merah, fee/volume − tarif dasar di atas 0,25 poin (permintaan user, 2026-11-25).
-    pf.SUMMARY_LABEL_EXCESS: "background:rgba(239,68,68,.25);color:#7f1d1d;font-weight:800",
 }
 
 
@@ -107,7 +105,7 @@ def _render_summary(result: dict) -> None:
 
     entries = pf.summary_table_rows(result)
     st.markdown("**:green[RINGKASAN]**")
-    st.caption("Pool FEE PRINTER (di bawah) dan pool SELISIH BESAR (fee/volume − tarif dasar > 0,25, tanpa filter lain). Satu baris per pool.")
+    st.caption("Pool FEE PRINTER (fee/TVL ≥ 5 %, fee/volume − tarif dasar ≤ 0,25). Satu baris per pool.")
     if not entries:
         st.info("Belum ada pool yang memenuhi kriteria ringkasan.")
         return
@@ -122,7 +120,6 @@ HISTORY_HEADERS = ["Waktu (UTC)", "Kejadian", "Token / pool", "Grup", "Fee/TVL t
 _HISTORY_EVENT_STYLE = {
     pfh.EVENT_NEW: "color:#14532d;font-weight:700",
     pfh.EVENT_OUT: "color:#7f1d1d;font-weight:700",
-    pfh.EVENT_MOVED: "color:#1e3a8a;font-weight:700",
 }
 
 
@@ -151,7 +148,7 @@ def _render_history() -> None:
 
     events = pfh.read_events(limit=50)
     st.markdown("**:green[RIWAYAT RINGKASAN]**")
-    st.caption("Pool yang masuk, keluar, atau pindah grup dari RINGKASAN, dicatat tiap scan terjadwal "
+    st.caption("Pool yang masuk atau keluar dari RINGKASAN, dicatat tiap scan terjadwal "
                "(50 kejadian terakhir, file pool_flow_history.jsonl). Scan manual di halaman ini tidak mencatat riwayat.")
     if not events:
         st.info("Belum ada kejadian. Riwayat mulai terisi setelah scan terjadwal berikutnya.")
