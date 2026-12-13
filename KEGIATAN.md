@@ -1,5 +1,16 @@
 # Kegiatan
 
+## 2026-12-13 — RINGKASAN: kolom TVL; tabel FEE PRINTER dilipat
+
+Permintaan user:
+- Tambahkan TVL di RINGKASAN, tepat di kanan kolom Net deposit.
+- Tabel FEE PRINTER dibuat dropdown (tersembunyi), agar tampilan lebih simpel.
+
+Perubahan:
+- `pool_flow_ui.py`: `SUMMARY_HEADERS` dan `_summary_table_html` menambah kolom TVL setelah Net deposit. Tabel FEE PRINTER dibungkus `st.expander` (tertutup saat dibuka). Isi dan urutan tabel tidak berubah.
+- Tes: `SummaryTvlColumnTest` di `tests/test_pool_flow_app.py`. Pytest penuh 738 lolos.
+- Dokumen: `docs/pool_flow_scan.md` (daftar kolom RINGKASAN).
+
 ## 2026-12-13 — Hapus SELISIH BESAR, Fee/TVL minimal 5 %, net deposit bukan filter
 
 Permintaan user (tiga poin):

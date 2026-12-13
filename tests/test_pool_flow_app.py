@@ -269,3 +269,16 @@ class SummarySelisihBesarDihapusTest(unittest.TestCase):
         blocked = pf.evaluate_pool(big)
         html = ui._summary_table_html([(blocked, pf.SUMMARY_LABEL)])
         self.assertIn("top holders &gt; 30%", html)
+
+
+class SummaryTvlColumnTest(unittest.TestCase):
+    """RINGKASAN: kolom TVL tepat di kanan Net deposit, sebelum Fee/TVL (permintaan user, 2026-12-13)."""
+
+    def test_tvl_di_kanan_net_deposit(self):
+        import pool_flow_ui as ui
+        row = pf.evaluate_pool(_fp("T" * 44, fa=8.0, vol=2.0, symbol="TVLX"))
+        self.assertEqual(ui.SUMMARY_HEADERS[ui.SUMMARY_HEADERS.index("Net deposit") + 1], "TVL")
+        self.assertEqual(ui.SUMMARY_HEADERS[ui.SUMMARY_HEADERS.index("TVL") + 1], "Fee/TVL")
+        html = ui._summary_table_html([(row, pf.SUMMARY_LABEL)])
+        self.assertIn(pf.fmt_usd(row["tvl"]), html)
+        self.assertLess(html.index(pf.fmt_usd(row["net_deposits"])), html.index(pf.fmt_usd(row["tvl"])))

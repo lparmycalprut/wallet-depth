@@ -61,15 +61,17 @@ def _render_scan_result(result: dict) -> None:
     rows = pf.fee_printer_rows(passing)
     top = pf.most_crowded(result)
     top_pool = top["pool"] if top else None
-    st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
-    st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ 5 % · fee/volume − tarif dasar ≤ 0,25 · "
-                f"urut Fee/TVL terbesar dulu*")
-    _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
-                       accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
+    # Tabel FEE PRINTER dilipat (dropdown) supaya halaman lebih ringkas (permintaan user, 2026-12-13).
+    with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=False):
+        st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
+        st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ 5 % · fee/volume − tarif dasar ≤ 0,25 · "
+                    f"urut Fee/TVL terbesar dulu*")
+        _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
+                           accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
 
 
 SUMMARY_HEADERS = ["Token / pool", "Asal tabel", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit",
-                   "Fee/TVL", "Peringatan keamanan"]
+                   "TVL", "Fee/TVL", "Peringatan keamanan"]
 SUMMARY_BORDER = "rgba(34,197,94,.85)"  # hijau: RINGKASAN (permintaan user, 2026-11-15)
 # Badge asal tabel: warna sama dengan judul/border tabel di halaman.
 _SUMMARY_BADGE = {
@@ -80,7 +82,7 @@ _SUMMARY_BADGE = {
 
 
 def _summary_table_html(entries: list) -> str:
-    """RINGKASAN compact: token/pool, asal tabel, fee tier, fee/volume, selisih fee/volume − tarif dasar, net deposit, Fee/TVL, peringatan keamanan."""
+    """RINGKASAN compact: token/pool, asal tabel, fee tier, fee/volume, selisih fee/volume − tarif dasar, net deposit, TVL, Fee/TVL, peringatan keamanan."""
     body = []
     for row, label in entries:
         badge = (f"<span style='{_SUMMARY_BADGE.get(label, '')};padding:2px 10px;"
@@ -93,6 +95,7 @@ def _summary_table_html(entries: list) -> str:
             _html.escape(pf.fmt_pct2(pf.fee_volume_pct(row))),
             _html.escape(pf.fmt_pct2(pf.fee_volume_excess(row))),
             _html.escape(pf.fmt_usd(row.get("net_deposits"))),
+            _html.escape(pf.fmt_usd(row.get("tvl"))),
             _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
             _html.escape("; ".join([*(row.get("reasons") or []), *(row.get("warnings") or [])]) or "—"),
         ]
