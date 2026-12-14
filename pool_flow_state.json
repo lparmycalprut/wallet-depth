@@ -3046,13 +3046,5 @@
       ]
     }
   ],
-  "summary_snapshot": {
-    "CGYimoYQUVTpcQ8bpsag2nyHdUHEJnxvr2XDtyRb5SBN": {
-      "symbol": "CALYPSO",
-      "label": "FEE PRINTER",
-      "fee_tvl": 20.710814116514953,
-      "excess": 0.07669822691252204,
-      "net": -126720.07840643356
-    }
-  }
+  "summary_snapshot": {}
 }
