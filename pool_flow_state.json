@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 2151,
+    "next_no": 2152,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -70,21 +70,11 @@
       "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp": 1955,
       "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV": 2090,
       "EPkvEGjiavXW1qEMkuktppg7rQciBjAo1JR63HnwFByN": 1762,
-      "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs": 2150,
-      "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo": 2150
+      "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs": 2151,
+      "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo": 2151
     }
   },
   "alerts": [
-    {
-      "no": 1851,
-      "kind": "summary",
-      "at": "2026-12-15T05:07:16Z",
-      "pools": [
-        "Ds9jNxgMP9thE16T3336o812wdEPMFM9sUtQJa27MMGF",
-        "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV",
-        "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp"
-      ]
-    },
     {
       "no": 1852,
       "kind": "summary",
@@ -2815,22 +2805,31 @@
         "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo",
         "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs"
       ]
+    },
+    {
+      "no": 2151,
+      "kind": "summary",
+      "at": "2026-12-18T06:07:18Z",
+      "pools": [
+        "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo",
+        "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs"
+      ]
     }
   ],
   "summary_snapshot": {
     "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo": {
       "symbol": "SKYNET",
       "label": "FEE PRINTER",
-      "fee_tvl": 7.946034765166714,
-      "excess": -0.0008202723446446569,
-      "net": 71904.01421952574
+      "fee_tvl": 8.549098635621547,
+      "excess": 0.00037768888891065444,
+      "net": 46255.75147692161
     },
     "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs": {
       "symbol": "TWO",
       "label": "FEE PRINTER",
-      "fee_tvl": 5.500493053373961,
-      "excess": 0.03535716337397088,
-      "net": 40757.09723288845
+      "fee_tvl": 5.457087604185576,
+      "excess": 0.03622754579888743,
+      "net": 38871.30007130699
     }
   }
 }
