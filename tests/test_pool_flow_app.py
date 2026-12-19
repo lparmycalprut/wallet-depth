@@ -136,8 +136,8 @@ class AppMainTest(unittest.TestCase):
         self.assertIn("Timeframe 24H", captions)
         self.assertNotIn("12H", captions)
         markdown = " ".join(str(m.value) for m in at.markdown)
-        self.assertIn("fee/TVL ≥ 5 %", markdown)
-        self.assertIn("fee/volume − tarif dasar ≤ 0,25", markdown)
+        self.assertIn("fee/TVL ≥ 3 %", markdown)
+        self.assertIn("fee/volume − tarif dasar −0,25 s/d +0,25", markdown)
         self.assertNotIn("net deposit tidak negatif", markdown)
 
     def test_tombol_copy_ca_tepat_di_samping_hawkfi(self):
