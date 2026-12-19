@@ -1,5 +1,20 @@
 # Kegiatan
 
+## 2026-12-13 — Fee/TVL minimal 3 %; selisih fee/volume dua arah ±0,25
+
+Permintaan user:
+- Ubah minimal fee/TVL menjadi 3 %.
+- Selisih fee/volume − base fee dibuat di antara −0,25 % dan 0,25 % (sebelumnya hanya batas atas +0,25).
+
+Perubahan:
+- `pool_flow.py`: `FLOW_MIN_FEE_TVL = 3` (juga dipakai filter server `fee_tvl_ratio>=3`). Baru: `FLOW_MIN_FEE_VOLUME_EXCESS = -0.25`. `fee_printer_ok` mengecek `-0.25 <= selisih <= 0.25`.
+- `pool_flow_history.py`: alasan keluar memakai batas Fee/TVL dan band ±0,25 (termasuk selisih di bawah −0,25).
+- `pool_flow_ui.py`: caption, teks aturan, dan judul tabel FEE PRINTER.
+- Tes: `FeePrinterRuleTest`, `FeeVolumeExcessRuleTest`, `FeeTvlMinimumRuleTest`, filter server, app, dan riwayat diperbarui. Ditambah tes batas bawah −0,25 (inklusif) dan −0,26 (gugur).
+- Dokumen: `docs/pool_flow_scan.md`, `AGENTS.md` (bullet CURRENT RULES).
+
+Interpretasi: "base fee" = tarif dasar pool (`fee_tier`, field `fee_pct`), sama dengan yang dipakai sejak 2026-11-25. Angka 3 % dipakai juga untuk filter server (sama seperti 5 % sebelumnya).
+
 ## 2026-12-13 — RINGKASAN: kolom TVL; tabel FEE PRINTER dilipat
 
 Permintaan user:

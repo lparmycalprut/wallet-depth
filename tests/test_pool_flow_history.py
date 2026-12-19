@@ -74,9 +74,9 @@ class RecordSummaryTest(unittest.TestCase):
     def test_fee_tvl_di_bawah_5_keluar_dengan_alasan(self):
         state = pf.empty_state()
         pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=6.0)]))
-        events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=4.5)]))
+        events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=2.5)]))
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
-        self.assertEqual(events[0]["reason"], "Fee/TVL di bawah 5 %")
+        self.assertEqual(events[0]["reason"], "Fee/TVL di bawah 3 %")
 
     def test_keamanan_keluar_dengan_alasan(self):
         state = pf.empty_state()
@@ -90,7 +90,14 @@ class RecordSummaryTest(unittest.TestCase):
         pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.1)]))  # FEE PRINTER
         events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.5)]))  # selisih > 0,25
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
-        self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif di atas 0,25")
+        self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif di luar ±0,25")
+
+    def test_selisih_turun_di_bawah_minus_0_25_keluar_dengan_alasan(self):
+        state = pf.empty_state()
+        pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.1)]))  # FEE PRINTER
+        events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=-0.5)]))
+        self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
+        self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif di luar ±0,25")
 
     def test_perubahan_angka_tanpa_pindah_tidak_dicatat(self):
         state = pf.empty_state()
@@ -155,7 +162,7 @@ class HistoryTableTest(unittest.TestCase):
         import pool_flow_ui as ui
         events = [
             {"at": "2026-12-12T01:00:00Z", "event": "keluar", "pool": X, "symbol": "XRAY", "label": "FEE PRINTER",
-             "fee_tvl": 0.9, "excess": 0.1, "net": -5000.0, "reason": "Fee/TVL di bawah 5 %"},
+             "fee_tvl": 0.9, "excess": 0.1, "net": -5000.0, "reason": "Fee/TVL di bawah 3 %"},
             {"at": "2026-12-12T00:45:00Z", "event": "masuk", "pool": OK_A, "symbol": "ALPHA", "label": "FEE PRINTER",
              "fee_tvl": 4.0, "excess": 0.0, "net": 25000.0, "reason": "baru masuk RINGKASAN"},
         ]
@@ -164,7 +171,7 @@ class HistoryTableTest(unittest.TestCase):
         for title in ("Kejadian", "Fee/TVL terakhir", "Alasan"):
             self.assertIn(title, header)
         self.assertIn("keluar", html)
-        self.assertIn("Fee/TVL di bawah 5 %", html)
+        self.assertIn("Fee/TVL di bawah 3 %", html)
         self.assertIn(">0,90%</td>", html)
         self.assertLess(html.index("XRAY"), html.index("ALPHA"))  # urutan dari pemanggil (terbaru dulu)
 

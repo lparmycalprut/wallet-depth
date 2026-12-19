@@ -23,7 +23,8 @@ HISTORY_CAP = 1000  # baris kejadian terakhir yang disimpan
 EVENT_NEW = "masuk"
 EVENT_OUT = "keluar"
 
-REASON_NOT_LISTED = "tidak lagi di listing Meteora (kemungkinan Fee/TVL di bawah 5 % atau filter server lain)"
+REASON_NOT_LISTED = (f"tidak lagi di listing Meteora (kemungkinan Fee/TVL di bawah {pf.FLOW_MIN_FEE_TVL:g} % "
+                     "atau filter server lain)")
 REASON_FALLBACK = "tidak lagi memenuhi aturan RINGKASAN"
 
 
@@ -54,8 +55,8 @@ def _exit_reason(item: dict | None) -> str:
     excess = pf.fee_volume_excess(item)
     if excess is None:
         return "fee/volume kosong"
-    if excess > pf.FLOW_MAX_FEE_VOLUME_EXCESS:
-        return f"selisih fee/volume − tarif di atas {pf.FLOW_MAX_FEE_VOLUME_EXCESS:g}".replace(".", ",")
+    if not pf.FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= pf.FLOW_MAX_FEE_VOLUME_EXCESS:
+        return f"selisih fee/volume − tarif di luar ±{pf.FLOW_MAX_FEE_VOLUME_EXCESS:g}".replace(".", ",")
     return REASON_FALLBACK
 
 

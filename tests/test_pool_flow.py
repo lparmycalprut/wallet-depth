@@ -31,7 +31,7 @@ CURL_USER_FILTER = (
     "&&base_token_holders>=1500"
     "&&pool_created_at<=1795397647775"
     "&&tvl>=30000"
-    "&&fee_tvl_ratio>=5"
+    "&&fee_tvl_ratio>=3"
     "&&fee_pct>=0.5"
     "&&active_tvl>=10000"
 )
@@ -344,7 +344,7 @@ class FormatTest(unittest.TestCase):
 
 
 class FeePrinterRuleTest(unittest.TestCase):
-    """Syarat FEE PRINTER (sejak 2026-11-30 hanya fee/volume): selisih ≤ 0,25 dan net tidak negatif."""
+    """Syarat FEE PRINTER (sejak 2026-12-13): selisih fee/volume − tarif dasar antara −0,25 dan +0,25 (inklusif)."""
 
     def _ok(self, excess, pool="F" * 44, **kw):
         row = _fp(pool, fa=8.0, vol=2.0, **kw)
@@ -359,6 +359,15 @@ class FeePrinterRuleTest(unittest.TestCase):
 
     def test_selisih_di_atas_0_25_tidak_lolos(self):
         self.assertFalse(self._ok(0.26))
+
+    def test_selisih_tepat_minus_0_25_lolos(self):
+        self.assertTrue(self._ok(-0.25))
+
+    def test_selisih_di_bawah_minus_0_25_tidak_lolos(self):
+        self.assertFalse(self._ok(-0.26))
+
+    def test_selisih_negatif_di_dalam_band_lolos(self):
+        self.assertTrue(self._ok(-0.10))
 
     def test_volatility_dan_fee_active_tidak_dipakai(self):
         """Volatility 0 dan fee/active 0 tidak menggugurkan pool (syarat itu sudah dihapus)."""
@@ -404,7 +413,7 @@ class FeePrinterOrderTest(unittest.TestCase):
         rows = [self._ex("A" * 44, "A", 0.0), self._ex("B" * 44, "B", 0.0), self._ex("C" * 44, "C", 0.0)]
         rows[0]["fee_tvl_ratio"] = 5.0
         rows[1]["fee_tvl_ratio"] = 12.0
-        rows[2]["fee_tvl_ratio"] = None  # kosong: gugur (syarat fee/TVL ≥ 5 %)
+        rows[2]["fee_tvl_ratio"] = None  # kosong: gugur (syarat fee/TVL ≥ 3 %)
         result = _scan(rows)
         ordered = [r["symbol"] for r in pf.fee_printer_rows(result["passing"])]
         self.assertEqual(ordered, ["B", "A"])  # 12 %, 5 %; kosong tidak lolos
@@ -668,7 +677,7 @@ class FeeVolumeTest(unittest.TestCase):
 
 
 class FeeVolumeExcessRuleTest(unittest.TestCase):
-    """Syarat selisih fee/volume − tarif dasar ≤ 0,25 poin (permintaan user, 2026-11-25)."""
+    """Syarat selisih fee/volume − tarif dasar di antara −0,25 dan +0,25 poin (permintaan user, 2026-12-13)."""
 
     def _row_with_excess(self, excess, pool="E" * 44):
         # fee_pct (tarif dasar) = 2,0; fee/volume = 2,0 + excess (field mentah, sebelum evaluate_pool)
@@ -685,6 +694,12 @@ class FeeVolumeExcessRuleTest(unittest.TestCase):
     def test_selisih_di_atas_ambang_gugur(self):
         self.assertFalse(pf.fee_printer_ok(self._row_with_excess(0.26)))
 
+    def test_selisih_di_bawah_minus_ambang_gugur(self):
+        self.assertFalse(pf.fee_printer_ok(self._row_with_excess(-0.26)))
+
+    def test_selisih_minus_tepat_ambang_lolos_inklusif(self):
+        self.assertTrue(pf.fee_printer_ok(self._row_with_excess(-0.25)))
+
     def test_tanpa_data_fee_volume_gugur(self):
         raw = _fp("F" * 44, fa=8.0, vol=2.0)
         raw["volume"] = 0.0
@@ -695,8 +710,8 @@ class FeeVolumeExcessRuleTest(unittest.TestCase):
         self.assertAlmostEqual(pf.fee_volume_excess(row), 0.40, places=6)
 
 
-class FeeTvlFivePercentRuleTest(unittest.TestCase):
-    """Sejak 2026-12-12: syarat FEE PRINTER fee/TVL 24H ≥ 5 %, net deposit hanya data (permintaan user).
+class FeeTvlMinimumRuleTest(unittest.TestCase):
+    """Sejak 2026-12-13: syarat FEE PRINTER fee/TVL 24H ≥ 3 %, net deposit hanya data (permintaan user).
     RINGKASAN hanya memuat FEE PRINTER; SELISIH BESAR dihapus."""
 
     def _ok(self, fee_tvl, *, net=20_000.0, pool="T" * 44, symbol="T"):
@@ -705,11 +720,11 @@ class FeeTvlFivePercentRuleTest(unittest.TestCase):
         row["fee_tvl_ratio"] = fee_tvl
         return pf.fee_printer_ok(pf.evaluate_pool(row))
 
-    def test_fee_tvl_di_bawah_5_gugur(self):
-        self.assertFalse(self._ok(4.99))
+    def test_fee_tvl_di_bawah_3_gugur(self):
+        self.assertFalse(self._ok(2.99))
 
-    def test_fee_tvl_tepat_5_lolos(self):
-        self.assertTrue(self._ok(5.0))
+    def test_fee_tvl_tepat_3_lolos(self):
+        self.assertTrue(self._ok(3.0))
 
     def test_net_negatif_tetap_lolos_sebagai_data(self):
         self.assertTrue(self._ok(8.0, net=-31_000.0))

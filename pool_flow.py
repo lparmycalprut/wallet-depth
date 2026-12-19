@@ -4,7 +4,7 @@
 FEE PRINTER (permintaan user, 2026-11-24):
 - Listing Meteora pool-discovery, timeframe 24h, kategori top, dengan filter server
   (``flow_server_filter``, curl user) dan dua batas waktu yang dihitung ulang tiap scan.
-- Syarat lokal (sejak 2026-12-12): fee/TVL 24H ≥ 5 % dan fee/volume − tarif dasar ≤ 0,25 poin persentase.
+- Syarat lokal (sejak 2026-12-13): fee/TVL 24H ≥ 3 % dan fee/volume − tarif dasar antara −0,25 dan +0,25 poin persentase (inklusif).
   Net deposit hanya data, bukan filter. RINGKASAN hanya memuat FEE PRINTER (SELISIH BESAR dihapus).
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
 - Urutan: Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
@@ -33,13 +33,14 @@ FLOW_CATEGORY = "top"  # kategori top (curl user, 2026-11-24)
 
 # FEE PRINTER (permintaan user, 2026-11-24; sejak 2026-11-30 hanya fee/volume). Syarat lokal, di luar filter server:
 FLOW_MAX_FEE_VOLUME_EXCESS = 0.25  # poin persentase — fee/volume − tarif dasar maksimal (inklusif)
+FLOW_MIN_FEE_VOLUME_EXCESS = -0.25  # poin persentase — fee/volume − tarif dasar minimal (inklusif); band ±0,25 (permintaan user, 2026-12-13)
 
 # Filter server (curl user, 2026-11-24). Dua batas waktu dihitung ulang tiap scan (lihat flow_server_filter).
 FLOW_SERVER_MIN_MARKET_CAP = 20_000  # USD, market cap token base
 FLOW_SERVER_MIN_HOLDERS = 1_500  # holder token base
 FLOW_SERVER_MIN_TVL = 30_000  # USD
 FLOW_SERVER_MIN_ACTIVE_TVL = 10_000  # USD
-FLOW_MIN_FEE_TVL = 5  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-12)
+FLOW_MIN_FEE_TVL = 3  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-13; sebelumnya 5)
 FLOW_SERVER_MIN_FEE_TVL = FLOW_MIN_FEE_TVL  # filter server fee_tvl_ratio (sama dengan syarat lokal)
 FLOW_SERVER_MIN_FEE_PCT = 0.5  # fee tier pool (%)
 FLOW_POOL_MIN_AGE_HOURS = 24  # pool_created_at ≤ sekarang − 24 jam
@@ -423,15 +424,15 @@ def fee_volume_excess(item: dict):
 def fee_printer_ok(item: dict) -> bool:
     """Syarat FEE PRINTER (permintaan user, 2026-12-12), inklusif:
 
-    - fee/TVL 24H ≥ 5 % (data kosong berarti gugur),
-    - fee/volume − tarif dasar ≤ 0,25 poin persentase (data fee/volume kurang berarti gugur).
+    - fee/TVL 24H ≥ 3 % (data kosong berarti gugur),
+    - fee/volume − tarif dasar antara −0,25 dan +0,25 poin persentase, inklusif (data fee/volume kurang berarti gugur).
     Net deposit tidak lagi menjadi syarat (hanya ditampilkan). Keamanan dicek di ``evaluate_pool`` (``passing``).
     """
     fee_tvl = item.get("fee_tvl")
     if fee_tvl is None or fee_tvl < FLOW_MIN_FEE_TVL:
         return False
     excess = fee_volume_excess(item)
-    return excess is not None and excess <= FLOW_MAX_FEE_VOLUME_EXCESS
+    return excess is not None and FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS
 
 
 def fee_tvl_desc_key(item: dict):

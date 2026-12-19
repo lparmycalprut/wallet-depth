@@ -32,9 +32,9 @@ TABLE_HEADERS = ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/v
 def _filter_caption() -> str:
     return ("Timeframe 24H · kategori top · dlmm · "
             "market cap ≥ $20.000 · holders ≥ 1.500 · TVL ≥ $30.000 · active TVL ≥ $10.000 · "
-            "fee/TVL ≥ 5 · fee ≥ 0.5% · pool dibuat ≥ 24 jam lalu · "
+            "fee/TVL ≥ 3 · fee ≥ 0.5% · pool dibuat ≥ 24 jam lalu · "
             "tanpa konsentrasi/kepemilikan tunggal tinggi · "
-            "FEE PRINTER: fee/TVL ≥ 5 % · fee/volume − tarif dasar ≤ 0,25.")
+            "FEE PRINTER: fee/TVL ≥ 3 % · fee/volume − tarif dasar −0,25 s/d +0,25.")
 
 
 def _render_scan_result(result: dict) -> None:
@@ -64,7 +64,7 @@ def _render_scan_result(result: dict) -> None:
     # Tabel FEE PRINTER dilipat (dropdown) supaya halaman lebih ringkas (permintaan user, 2026-12-13).
     with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=False):
         st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
-        st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ 5 % · fee/volume − tarif dasar ≤ 0,25 · "
+        st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ 3 % · fee/volume − tarif dasar −0,25 s/d +0,25 · "
                     f"urut Fee/TVL terbesar dulu*")
         _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
                            accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
@@ -108,7 +108,7 @@ def _render_summary(result: dict) -> None:
 
     entries = pf.summary_table_rows(result)
     st.markdown("**:green[RINGKASAN]**")
-    st.caption("Pool FEE PRINTER (fee/TVL ≥ 5 %, fee/volume − tarif dasar ≤ 0,25). Satu baris per pool.")
+    st.caption("Pool FEE PRINTER (fee/TVL ≥ 3 %, fee/volume − tarif dasar −0,25 s/d +0,25). Satu baris per pool.")
     if not entries:
         st.info("Belum ada pool yang memenuhi kriteria ringkasan.")
         return
