@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 2245,
+    "next_no": 2246,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -73,22 +73,11 @@
       "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs": 2198,
       "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo": 2219,
       "EACE1hbha9Pe8maUrSf5B6r2kZBmLXjEtFjdaeSG4ZxF": 2194,
-      "HkiFZxHDt8WHXK6KXVvcXEsX2CszBDHyzkRX5TfRV1uY": 2242,
-      "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F": 2244
+      "HkiFZxHDt8WHXK6KXVvcXEsX2CszBDHyzkRX5TfRV1uY": 2245,
+      "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F": 2245
     }
   },
   "alerts": [
-    {
-      "no": 1945,
-      "kind": "summary",
-      "at": "2026-12-16T04:37:17Z",
-      "pools": [
-        "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo",
-        "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV",
-        "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs",
-        "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp"
-      ]
-    },
     {
       "no": 1946,
       "kind": "summary",
@@ -2787,15 +2776,31 @@
       "pools": [
         "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F"
       ]
+    },
+    {
+      "no": 2245,
+      "kind": "summary",
+      "at": "2026-12-19T05:07:17Z",
+      "pools": [
+        "HkiFZxHDt8WHXK6KXVvcXEsX2CszBDHyzkRX5TfRV1uY",
+        "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F"
+      ]
     }
   ],
   "summary_snapshot": {
+    "HkiFZxHDt8WHXK6KXVvcXEsX2CszBDHyzkRX5TfRV1uY": {
+      "symbol": "QUOTA",
+      "label": "FEE PRINTER",
+      "fee_tvl": 14.821808097504594,
+      "excess": -0.2553839007381855,
+      "net": 73557.00315488665
+    },
     "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F": {
       "symbol": "LAURA",
       "label": "FEE PRINTER",
-      "fee_tvl": 8.48357115350631,
-      "excess": 0.12319576019641598,
-      "net": -158794.1558231616
+      "fee_tvl": 6.055909893744301,
+      "excess": -0.029825044616033303,
+      "net": -166282.9921800096
     }
   }
 }
