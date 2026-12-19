@@ -2759,13 +2759,5 @@
       ]
     }
   ],
-  "summary_snapshot": {
-    "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F": {
-      "symbol": "LAURA",
-      "label": "FEE PRINTER",
-      "fee_tvl": 5.001021316105399,
-      "excess": -0.014938003624140661,
-      "net": -74898.44069052255
-    }
-  }
+  "summary_snapshot": {}
 }
