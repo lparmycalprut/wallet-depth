@@ -1,5 +1,14 @@
 # Kegiatan
 
+## 2026-12-13 — SELISIH BESAR: hanya selisih positif, fungsi keamanan berlaku
+
+Permintaan user: SELISIH BESAR hanya untuk selisih positif. Fungsi keamanan juga diterapkan.
+
+- `pool_flow.py` `excess_rows`: hanya pool `passing` (lolos blokir mint/freeze dan top holders ≤ 30 %) dengan fee/volume − tarif dasar di atas +0,25. Selisih negatif tidak tampil. Urut selisih terbesar dulu.
+- `pool_flow_ui.py`: teks keterangan dan pesan kosong diperbarui.
+- Tes: `ExcessTableTest` (selisih negatif, blokir, top holders > 30 %, urutan) dan `ExcessTableUiTest`. Pytest penuh 752 lolos.
+- Dokumen: `docs/pool_flow_scan.md` (bagian 6), `AGENTS.md` (CURRENT RULES).
+
 ## 2026-12-13 — SELISIH BESAR kembali sebagai tabel terpisah
 
 Permintaan user: tambahkan SELISIH BESAR lagi ke halaman, tapi di tabel yang terpisah (bukan di RINGKASAN).

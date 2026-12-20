@@ -465,19 +465,19 @@ def summary_table_rows(result: dict) -> list:
 
 
 def excess_rows(result: dict) -> list:
-    """Tabel SELISIH BESAR di halaman: pool dengan fee/volume − tarif dasar di luar −0,25 s/d +0,25.
+    """Tabel SELISIH BESAR di halaman: pool dengan fee/volume − tarif dasar di atas +0,25 (hanya positif).
 
-    Tanpa filter lain: fee/TVL, net deposit, dan blokir keamanan tidak dipakai. Pool yang kena blokir
-    tetap tampil dengan alasannya. Urut selisih terbesar (nilai mutlak) dulu.
-    Tidak masuk RINGKASAN maupun alert Telegram.
+    Fungsi keamanan berlaku (permintaan user, 2026-12-13): hanya pool ``passing`` (tanpa blokir mint/freeze
+    aktif atau top holders > 30 %). Fee/TVL dan net deposit tidak dipakai di tabel ini.
+    Urut selisih terbesar dulu. Tidak masuk RINGKASAN maupun alert Telegram.
     """
     rows = []
-    for item in result.get("results") or []:
+    for item in result.get("passing") or []:
         excess = fee_volume_excess(item)
-        if excess is None or FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
+        if excess is None or excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
             continue
         rows.append(item)
-    return sorted(rows, key=lambda item: -abs(fee_volume_excess(item)))
+    return sorted(rows, key=lambda item: -fee_volume_excess(item))
 
 
 def ranked(passing: list) -> list:

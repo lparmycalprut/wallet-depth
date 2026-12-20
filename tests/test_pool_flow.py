@@ -771,38 +771,42 @@ class FeeTvlMinimumRuleTest(unittest.TestCase):
 
 
 class ExcessTableTest(unittest.TestCase):
-    """Tabel SELISIH BESAR terpisah (permintaan user, 2026-12-13): fee/volume − tarif dasar di luar ±0,25.
-    Tidak masuk RINGKASAN maupun alert. Tanpa filter lain."""
+    """Tabel SELISIH BESAR terpisah (permintaan user, 2026-12-13): fee/volume − tarif dasar di atas +0,25
+    (hanya positif), dengan fungsi keamanan. Tidak masuk RINGKASAN maupun alert."""
 
     def _ex(self, pool, symbol, excess, **kw):
         row = _fp(pool, fa=8.0, vol=2.0, symbol=symbol, **kw)
         row["fee"] = row["volume"] * (2.0 + excess) / 100.0  # tarif dasar 2,0 %
         return row
 
-    def test_hanya_selisih_di_luar_band(self):
+    def test_hanya_selisih_positif_di_atas_ambang(self):
         result = _scan([
             self._ex("A" * 44, "IN", 0.10),
             self._ex("B" * 44, "EDGE", 0.25),
             self._ex("C" * 44, "BIG", 0.50),
             self._ex("D" * 44, "NEG", -0.50),
-            self._ex("E" * 44, "EDGEN", -0.25),
+            self._ex("E" * 44, "NEGEDGE", -0.25),
         ])
-        self.assertEqual([r["symbol"] for r in pf.excess_rows(result)], ["BIG", "NEG"])
+        self.assertEqual([r["symbol"] for r in pf.excess_rows(result)], ["BIG"])
 
-    def test_urut_selisih_mutlak_terbesar(self):
+    def test_urut_selisih_terbesar_dulu(self):
         result = _scan([
             self._ex("A" * 44, "MID", 0.30),
             self._ex("B" * 44, "NEGBIG", -0.90),
             self._ex("C" * 44, "POSBIG", 0.60),
         ])
-        self.assertEqual([r["symbol"] for r in pf.excess_rows(result)], ["NEGBIG", "POSBIG", "MID"])
+        self.assertEqual([r["symbol"] for r in pf.excess_rows(result)], ["POSBIG", "MID"])
 
-    def test_kena_blokir_keamanan_tetap_tampil_dengan_alasan(self):
+    def test_kena_blokir_keamanan_tidak_tampil(self):
         bad = self._ex("K" * 44, "BLOCKED", 0.50, mint="K" * 44)
         bad["token_x"]["has_mint_authority"] = True
-        rows = pf.excess_rows(_scan([bad]))
-        self.assertEqual([r["symbol"] for r in rows], ["BLOCKED"])
-        self.assertTrue(any("keamanan" in reason for reason in rows[0]["reasons"]))
+        ok = self._ex("L" * 44, "OK", 0.40)
+        self.assertEqual([r["symbol"] for r in pf.excess_rows(_scan([bad, ok]))], ["OK"])
+
+    def test_top_holders_di_atas_30_tidak_tampil(self):
+        bad = self._ex("H" * 44, "HOLD", 0.50)
+        bad["token_x"]["top_holders_pct"] = 35.0
+        self.assertEqual(pf.excess_rows(_scan([bad])), [])
 
     def test_tanpa_data_fee_volume_tidak_masuk(self):
         row = self._ex("G" * 44, "NOFEE", 0.5)

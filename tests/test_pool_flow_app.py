@@ -295,14 +295,14 @@ class SummaryTvlColumnTest(unittest.TestCase):
 class ExcessTableUiTest(unittest.TestCase):
     """SELISIH BESAR di halaman: tabel terpisah dengan kolom dan alasan keamanan (permintaan user, 2026-12-13)."""
 
-    def test_tabel_terpisah_dengan_kolom_dan_alasan(self):
+    def test_tabel_terpisah_dengan_kolom_dan_peringatan(self):
         import pool_flow_ui as ui
         from tests.test_pool_flow import _fp as row_fp, _scan as scan
-        bad = row_fp("K" * 44, fa=8.0, vol=2.0, symbol="BLOCKED", mint="K" * 44)
-        bad["fee"] = bad["volume"] * 2.5 / 100.0
-        bad["token_x"]["has_mint_authority"] = True
-        html = ui._excess_table_html(pf.excess_rows(scan([bad])))
+        ok = row_fp("K" * 44, fa=8.0, vol=2.0, symbol="BIGOK", mint="K" * 44)
+        ok["fee"] = ok["volume"] * 2.5 / 100.0
+        ok["token_x"]["top_holders_pct"] = 20.0  # peringatan saja, tidak diblokir
+        html = ui._excess_table_html(pf.excess_rows(scan([ok])))
         for header in ("Selisih fee/volume − tarif", "Peringatan keamanan", "Net deposit"):
             self.assertIn(header, html)
-        self.assertIn("BLOCKED", html)
-        self.assertIn("mint authority masih aktif", html)
+        self.assertIn("BIGOK", html)
+        self.assertIn("top holders " + pf.fmt_pct(20.0), html)

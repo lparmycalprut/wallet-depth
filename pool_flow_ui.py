@@ -146,11 +146,11 @@ def _render_excess(result: dict) -> None:
 
     entries = pf.excess_rows(result)
     st.markdown("**:red[SELISIH BESAR]**")
-    st.caption("Pool dengan fee/volume − tarif dasar di luar −0,25 s/d +0,25. Tabel terpisah: tidak masuk "
-               "RINGKASAN maupun alert Telegram. Tanpa filter lain; pool yang kena blokir keamanan tetap "
-               "tampil dengan alasannya. Urut selisih terbesar dulu.")
+    st.caption("Pool dengan fee/volume − tarif dasar di atas +0,25 (hanya selisih positif). Tabel terpisah: "
+               "tidak masuk RINGKASAN maupun alert Telegram. Pool yang kena blokir keamanan tidak ditampilkan. "
+               "Urut selisih terbesar dulu.")
     if not entries:
-        st.info("Tidak ada pool dengan selisih di luar ±0,25.")
+        st.info("Tidak ada pool dengan selisih di atas +0,25 setelah fungsi keamanan.")
         return
     document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
                 f"<style>{_COPY_CSS}</style></head><body>"

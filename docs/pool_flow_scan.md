@@ -99,7 +99,7 @@ Hasil langkah 5 = tabel FEE PRINTER dan isi RINGKASAN. Tidak ada tabel atau labe
 
 - **RINGKASAN** di halaman = `summary_table_rows(result)`: hanya pool **FEE PRINTER** (sejak 2026-12-12; SELISIH BESAR tidak lagi di RINGKASAN). Urut **Fee/TVL terbesar dulu** (`fee_tvl_desc_key`, permintaan user 2026-11-30; Fee/TVL kosong di bawah). Pool yang kena blokir keamanan tidak masuk; alasannya muncul di kolom Peringatan keamanan.
   Kolom: Token/pool, Asal tabel, Fee tier, Fee/volume, Selisih fee/volume − tarif, Net deposit, TVL (sejak 2026-12-13, tepat di kanan Net deposit), Fee/TVL, Peringatan keamanan (sejak 2026-11-30).
-- **SELISIH BESAR** = tabel **terpisah** di halaman, di bawah RINGKASAN (sejak 2026-12-13, permintaan user). Isinya `excess_rows(result)`: pool dengan fee/volume − tarif dasar di luar −0,25 s/d +0,25, tanpa filter lain. Pool yang kena blokir keamanan tetap tampil dengan alasannya. Urut selisih mutlak terbesar dulu. Tidak masuk RINGKASAN maupun alert.
+- **SELISIH BESAR** = tabel **terpisah** di halaman, di bawah RINGKASAN (sejak 2026-12-13, permintaan user). Isinya `excess_rows(result)`: pool dengan fee/volume − tarif dasar di atas +0,25 (hanya selisih positif). Fungsi keamanan berlaku: pool yang kena blokir (mint/freeze aktif, top holders > 30 %) tidak tampil. Fee/TVL dan net deposit tidak dipakai di tabel ini. Urut selisih terbesar dulu. Tidak masuk RINGKASAN maupun alert.
 - **Alert Telegram** (`scripts/pool_flow_alert.py`) memakai `summary_rows(result)`: hanya pool FEE PRINTER, tidak memuat SELISIH BESAR (2026-11-25).
   - Jadwal: GitHub Actions `.github/workflows/pool-flow-best.yml`, cron `7,22,37,52 * * * *` (tiap 15 menit, UTC).
   - Pemicu utama: cron eksternal memanggil `workflow_dispatch` (GitHub API, ref `main`) tiap 15 menit.
