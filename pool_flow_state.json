@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 2376,
+    "next_no": 2377,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -70,24 +70,15 @@
       "HNPsPeDXAPN5keviUiJjzpGfATPNZb5PKpxtg1ex6kLp": 1955,
       "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV": 2090,
       "EPkvEGjiavXW1qEMkuktppg7rQciBjAo1JR63HnwFByN": 1762,
-      "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs": 2375,
-      "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo": 2375,
+      "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs": 2376,
+      "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo": 2376,
       "EACE1hbha9Pe8maUrSf5B6r2kZBmLXjEtFjdaeSG4ZxF": 2194,
       "HkiFZxHDt8WHXK6KXVvcXEsX2CszBDHyzkRX5TfRV1uY": 2252,
-      "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F": 2375,
-      "3ryiundQ15cDf2WLDkcdTDnm29QLBP28Y2tfnQEAr5XR": 2375
+      "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F": 2376,
+      "3ryiundQ15cDf2WLDkcdTDnm29QLBP28Y2tfnQEAr5XR": 2376
     }
   },
   "alerts": [
-    {
-      "no": 2076,
-      "kind": "summary",
-      "at": "2026-12-17T12:22:17Z",
-      "pools": [
-        "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo",
-        "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV"
-      ]
-    },
     {
       "no": 2077,
       "kind": "summary",
@@ -2776,36 +2767,47 @@
         "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F",
         "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs"
       ]
+    },
+    {
+      "no": 2376,
+      "kind": "summary",
+      "at": "2026-12-20T12:37:17Z",
+      "pools": [
+        "3ryiundQ15cDf2WLDkcdTDnm29QLBP28Y2tfnQEAr5XR",
+        "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo",
+        "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F",
+        "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs"
+      ]
     }
   ],
   "summary_snapshot": {
     "3ryiundQ15cDf2WLDkcdTDnm29QLBP28Y2tfnQEAr5XR": {
       "symbol": "SAKURA",
       "label": "FEE PRINTER",
-      "fee_tvl": 6.286242660661164,
-      "excess": 0.09392468865279469,
-      "net": -5833.727766998403
+      "fee_tvl": 6.266136181711192,
+      "excess": 0.09295500616650987,
+      "net": -4304.2615731565165
     },
     "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo": {
       "symbol": "SKYNET",
       "label": "FEE PRINTER",
-      "fee_tvl": 3.3412577540904937,
-      "excess": -0.11104968396931159,
-      "net": -18677.90002280567
+      "fee_tvl": 3.3357801644399645,
+      "excess": -0.11093451146076028,
+      "net": -15140.161468924372
     },
     "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F": {
       "symbol": "LAURA",
       "label": "FEE PRINTER",
-      "fee_tvl": 3.165977887674023,
-      "excess": -0.10354388762102795,
-      "net": -33085.317107929615
+      "fee_tvl": 3.161399992718942,
+      "excess": -0.10397310928928971,
+      "net": -23874.66947910131
     },
     "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs": {
       "symbol": "TWO",
       "label": "FEE PRINTER",
-      "fee_tvl": 3.0803493065191603,
-      "excess": 0.05819652763873395,
-      "net": 73173.80681175273
+      "fee_tvl": 3.0865267241137824,
+      "excess": 0.0555484859178037,
+      "net": 53761.61745869147
     }
   }
 }
