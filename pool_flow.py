@@ -5,7 +5,7 @@ FEE PRINTER (permintaan user, 2026-11-24):
 - Listing Meteora pool-discovery, timeframe 24h, kategori top, dengan filter server
   (``flow_server_filter``, curl user) dan dua batas waktu yang dihitung ulang tiap scan.
 - Syarat lokal (sejak 2026-12-13): fee/TVL 24H ≥ 3 % dan fee/volume − tarif dasar antara −0,25 dan +0,25 poin persentase (inklusif).
-  Net deposit hanya data, bukan filter. RINGKASAN hanya memuat FEE PRINTER (SELISIH BESAR dihapus).
+  Net deposit hanya data, bukan filter. RINGKASAN hanya memuat FEE PRINTER. SELISIH BESAR (di luar ±0,25) ada di tabel terpisah di halaman.
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
 - Urutan: Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
 - Alert Telegram (tiap 15 menit): RINGKASAN, atau heartbeat bila tidak ada pool.
@@ -53,6 +53,7 @@ FLOW_SEC_LP_OUTFLOW_TVL_MAX = 50_000.0  # USD: peringatan LP keluar hanya bila T
 
 # RINGKASAN: label asal, sama dengan judul tabel di halaman.
 SUMMARY_LABEL = "FEE PRINTER"
+EXCESS_LABEL = "SELISIH BESAR"  # tabel terpisah di halaman: fee/volume − tarif dasar di luar ±0,25 (permintaan user, 2026-12-13)
 FLOW_MAX_PAGES = 100             # batas keamanan: 100 × 50 = 5.000 pool (cursor after_key)
 FLOW_PAGE_SIZE = 50
 FLOW_ALERT_CAP = 300             # riwayat alert yang disimpan
@@ -461,6 +462,22 @@ def summary_table_rows(result: dict) -> list:
     Sejak 2026-12-12 SELISIH BESAR dihapus dari RINGKASAN. Alert dan halaman memakai daftar yang sama.
     """
     return [(row, SUMMARY_LABEL) for row in fee_printer_rows(result.get("passing") or [])]
+
+
+def excess_rows(result: dict) -> list:
+    """Tabel SELISIH BESAR di halaman: pool dengan fee/volume − tarif dasar di luar −0,25 s/d +0,25.
+
+    Tanpa filter lain: fee/TVL, net deposit, dan blokir keamanan tidak dipakai. Pool yang kena blokir
+    tetap tampil dengan alasannya. Urut selisih terbesar (nilai mutlak) dulu.
+    Tidak masuk RINGKASAN maupun alert Telegram.
+    """
+    rows = []
+    for item in result.get("results") or []:
+        excess = fee_volume_excess(item)
+        if excess is None or FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
+            continue
+        rows.append(item)
+    return sorted(rows, key=lambda item: -abs(fee_volume_excess(item)))
 
 
 def ranked(passing: list) -> list:

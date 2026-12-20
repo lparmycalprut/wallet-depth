@@ -140,12 +140,20 @@ class AppMainTest(unittest.TestCase):
         self.assertIn("fee/volume − tarif dasar −0,25 s/d +0,25", markdown)
         self.assertNotIn("net deposit tidak negatif", markdown)
 
+    def test_judul_selisih_besar_terpisah_setelah_ringkasan(self):
+        at = self._scan()
+        markdown = " ".join(str(m.value) for m in at.markdown)
+        self.assertIn("SELISIH BESAR", markdown)
+        self.assertLess(markdown.index("RINGKASAN"), markdown.index("SELISIH BESAR"))
+
     def test_tombol_copy_ca_tepat_di_samping_hawkfi(self):
         at = self._scan()
-        rows = pf.fee_printer_rows(_scan_result()["passing"])
+        result = _scan_result()
+        rows = pf.fee_printer_rows(result["passing"])
+        excess = pf.excess_rows(result)
         doc = self._body(at)
-        # satu tombol CA per baris tabel + satu per baris RINGKASAN
-        self.assertEqual(doc.count('class="copy-ca"'), 2 * len(rows))
+        # satu tombol CA per baris tabel FEE PRINTER + satu per baris RINGKASAN + satu per baris SELISIH BESAR
+        self.assertEqual(doc.count('class="copy-ca"'), 2 * len(rows) + len(excess))
         for row in rows:
             self.assertIn(f'data-ca="{row["mint"]}"', doc)
         self.assertRegex(doc, r'🦅HawkFi</a><button type="button" class="copy-ca" '
@@ -282,3 +290,19 @@ class SummaryTvlColumnTest(unittest.TestCase):
         html = ui._summary_table_html([(row, pf.SUMMARY_LABEL)])
         self.assertIn(pf.fmt_usd(row["tvl"]), html)
         self.assertLess(html.index(pf.fmt_usd(row["net_deposits"])), html.index(pf.fmt_usd(row["tvl"])))
+
+
+class ExcessTableUiTest(unittest.TestCase):
+    """SELISIH BESAR di halaman: tabel terpisah dengan kolom dan alasan keamanan (permintaan user, 2026-12-13)."""
+
+    def test_tabel_terpisah_dengan_kolom_dan_alasan(self):
+        import pool_flow_ui as ui
+        from tests.test_pool_flow import _fp as row_fp, _scan as scan
+        bad = row_fp("K" * 44, fa=8.0, vol=2.0, symbol="BLOCKED", mint="K" * 44)
+        bad["fee"] = bad["volume"] * 2.5 / 100.0
+        bad["token_x"]["has_mint_authority"] = True
+        html = ui._excess_table_html(pf.excess_rows(scan([bad])))
+        for header in ("Selisih fee/volume − tarif", "Peringatan keamanan", "Net deposit"):
+            self.assertIn(header, html)
+        self.assertIn("BLOCKED", html)
+        self.assertIn("mint authority masih aktif", html)

@@ -118,6 +118,46 @@ def _render_summary(result: dict) -> None:
     st.iframe(document, height="content", width="stretch")
 
 
+EXCESS_HEADERS = ["Token / pool", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Fee/TVL",
+                  "Net deposit", "TVL", "Peringatan keamanan"]
+EXCESS_BORDER = "rgba(239,68,68,.85)"  # merah: tabel SELISIH BESAR terpisah (permintaan user, 2026-12-13)
+
+
+def _excess_table_html(entries: list) -> str:
+    """Tabel SELISIH BESAR: token/pool, tarif, fee/volume, selisih, Fee/TVL, net, TVL, dan alasan/peringatan."""
+    body = []
+    for row in entries:
+        cells = [
+            _cell_token_html(row),
+            _html.escape(f"{row['fee_tier']:g}%" if row.get("fee_tier") is not None else "—"),
+            _html.escape(pf.fmt_pct2(pf.fee_volume_pct(row))),
+            _html.escape(pf.fmt_pct2(pf.fee_volume_excess(row))),
+            _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
+            _html.escape(pf.fmt_usd(row.get("net_deposits"))),
+            _html.escape(pf.fmt_usd(row.get("tvl"))),
+            _html.escape("; ".join([*(row.get("reasons") or []), *(row.get("warnings") or [])]) or "—"),
+        ]
+        body.append((cells, False))
+    return _table_html(EXCESS_HEADERS, body, EXCESS_BORDER)
+
+
+def _render_excess(result: dict) -> None:
+    import streamlit as st
+
+    entries = pf.excess_rows(result)
+    st.markdown("**:red[SELISIH BESAR]**")
+    st.caption("Pool dengan fee/volume − tarif dasar di luar −0,25 s/d +0,25. Tabel terpisah: tidak masuk "
+               "RINGKASAN maupun alert Telegram. Tanpa filter lain; pool yang kena blokir keamanan tetap "
+               "tampil dengan alasannya. Urut selisih terbesar dulu.")
+    if not entries:
+        st.info("Tidak ada pool dengan selisih di luar ±0,25.")
+        return
+    document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
+                f"<style>{_COPY_CSS}</style></head><body>"
+                f"{_excess_table_html(entries)}{_COPY_SCRIPT}</body></html>")
+    st.iframe(document, height="content", width="stretch")
+
+
 HISTORY_HEADERS = ["Waktu (UTC)", "Kejadian", "Token / pool", "Grup", "Fee/TVL terakhir",
                    "Selisih fee/volume − tarif", "Net deposit", "Alasan"]
 _HISTORY_EVENT_STYLE = {
@@ -352,5 +392,6 @@ def render_pool_flow_page() -> None:
             st.info("Belum di-scan. Tekan SCAN ALL.")
         else:
             _render_summary(result)
+            _render_excess(result)
             _render_scan_result(result)
     _render_history()

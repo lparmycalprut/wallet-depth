@@ -768,3 +768,49 @@ class FeeTvlMinimumRuleTest(unittest.TestCase):
         row["fee_tvl_ratio"] = 9.0
         row["volume"] = 0.0
         self.assertEqual(pf.summary_table_rows(_scan([row])), [])
+
+
+class ExcessTableTest(unittest.TestCase):
+    """Tabel SELISIH BESAR terpisah (permintaan user, 2026-12-13): fee/volume − tarif dasar di luar ±0,25.
+    Tidak masuk RINGKASAN maupun alert. Tanpa filter lain."""
+
+    def _ex(self, pool, symbol, excess, **kw):
+        row = _fp(pool, fa=8.0, vol=2.0, symbol=symbol, **kw)
+        row["fee"] = row["volume"] * (2.0 + excess) / 100.0  # tarif dasar 2,0 %
+        return row
+
+    def test_hanya_selisih_di_luar_band(self):
+        result = _scan([
+            self._ex("A" * 44, "IN", 0.10),
+            self._ex("B" * 44, "EDGE", 0.25),
+            self._ex("C" * 44, "BIG", 0.50),
+            self._ex("D" * 44, "NEG", -0.50),
+            self._ex("E" * 44, "EDGEN", -0.25),
+        ])
+        self.assertEqual([r["symbol"] for r in pf.excess_rows(result)], ["BIG", "NEG"])
+
+    def test_urut_selisih_mutlak_terbesar(self):
+        result = _scan([
+            self._ex("A" * 44, "MID", 0.30),
+            self._ex("B" * 44, "NEGBIG", -0.90),
+            self._ex("C" * 44, "POSBIG", 0.60),
+        ])
+        self.assertEqual([r["symbol"] for r in pf.excess_rows(result)], ["NEGBIG", "POSBIG", "MID"])
+
+    def test_kena_blokir_keamanan_tetap_tampil_dengan_alasan(self):
+        bad = self._ex("K" * 44, "BLOCKED", 0.50, mint="K" * 44)
+        bad["token_x"]["has_mint_authority"] = True
+        rows = pf.excess_rows(_scan([bad]))
+        self.assertEqual([r["symbol"] for r in rows], ["BLOCKED"])
+        self.assertTrue(any("keamanan" in reason for reason in rows[0]["reasons"]))
+
+    def test_tanpa_data_fee_volume_tidak_masuk(self):
+        row = self._ex("G" * 44, "NOFEE", 0.5)
+        row["volume"] = 0.0
+        self.assertEqual(pf.excess_rows(_scan([row])), [])
+
+    def test_tidak_masuk_ringkasan_dan_alert(self):
+        result = _scan([self._ex("S" * 44, "BIG", 0.50)])
+        self.assertEqual(pf.excess_rows(result)[0]["symbol"], "BIG")
+        self.assertEqual(pf.summary_table_rows(result), [])
+        self.assertEqual(pf.summary_rows(result), [])

@@ -1,5 +1,15 @@
 # Kegiatan
 
+## 2026-12-13 — SELISIH BESAR kembali sebagai tabel terpisah
+
+Permintaan user: tambahkan SELISIH BESAR lagi ke halaman, tapi di tabel yang terpisah (bukan di RINGKASAN).
+
+- `pool_flow.py`: `EXCESS_LABEL` dan `excess_rows(result)`. Isinya pool dengan fee/volume − tarif dasar di luar −0,25 s/d +0,25. Tanpa filter lain. Pool kena blokir keamanan tetap tampil dengan alasannya. Urut selisih mutlak terbesar dulu.
+- `pool_flow_ui.py`: `EXCESS_HEADERS`, `_excess_table_html`, `_render_excess`. Tabel ditampilkan di bawah RINGKASAN, sebelum daftar scan.
+- RINGKASAN dan alert Telegram tidak berubah: tetap hanya FEE PRINTER.
+- Tes: `ExcessTableTest` (pool_flow), `ExcessTableUiTest` dan judul di `AppMainTest`. Tes tombol CA ikut menghitung baris SELISIH BESAR. Pytest penuh 751 lolos.
+- Dokumen: `docs/pool_flow_scan.md` (bagian 6) dan `AGENTS.md` (CURRENT RULES).
+
 ## 2026-12-13 — Fee/TVL minimal 3 %; selisih fee/volume dua arah ±0,25
 
 Permintaan user:
