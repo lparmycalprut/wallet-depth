@@ -1,5 +1,34 @@
 # Kegiatan
 
+## 2026-12-20 — Catatan hasil scan untuk riset: posisi, fee/TVL, dan selisih terhadap ambang 3 %
+
+Permintaan user: catat posisi hasil scan dan selisih fee/TVL sebagai bahan riset berikutnya.
+
+Sumber: listing Meteora 24H dengan filter server yang berlaku (fee/TVL ≥ 3 %), total 7 pool, sekitar 2026-12-20 22:52 UTC (dari timestamp filter). Angka dihitung manual dari field listing. Scan lewat kode (`scan_pools`) gagal TLS EOF dan tidak dipakai.
+
+- **Posisi listing**: urutan yang dikembalikan Meteora (bukan urutan app).
+- **Selisih fee/TVL** = fee/TVL − 3 % (ambang minimal FEE PRINTER).
+- **Selisih fee/volume** = fee/volume − tarif dasar (`fee_tier`). Band FEE PRINTER ±0,25.
+
+| Posisi | Pool | Tarif | Fee/volume | Selisih fee/volume | Fee/TVL | Selisih fee/TVL (−3 %) | Net deposit | Top holders | Hasil |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | LAMPORT-SOL (`74Vj7m…`) | 2,0 % | 2,727 % | +0,727 | 36,53 % | +33,53 | $171.741 | 35,19 % | gugur keamanan (top > 30 %) |
+| 2 | INSTAR-SOL (`AAdZBN…`) | 3,0 % | 3,351 % | +0,351 | 44,49 % | +41,49 | $34.019 | 22,90 % | SELISIH BESAR |
+| 3 | ETCHY-SOL (`DCQw8r…`) | 0,8 % | 1,141 % | +0,341 | 5,08 % | +2,08 | $312.015 | 47,39 % | gugur keamanan (top > 30 %) |
+| 4 | ETCHY-SOL (`3AVWFg…`) | 1,0 % | 1,738 % | +0,738 | 3,62 % | +0,62 | $52.382 | 47,39 % | gugur keamanan (top > 30 %) |
+| 5 | SAKURA-SOL (`3ryiun…`) | 2,0 % | 2,433 % | +0,433 | 9,24 % | +6,24 | $26.720 | 29,93 % | SELISIH BESAR |
+| 6 | SKYNET-SOL (`EWhJZa…`) | 2,0 % | 2,034 % | +0,034 | 3,80 % | +0,80 | $86.106 | 29,95 % | FEE PRINTER |
+| 7 | TWO-SOL (`7sq5ej…`) | 1,0 % | 1,035 % | +0,035 | 3,26 % | +0,26 | $59.252 | 17,82 % | FEE PRINTER |
+
+Posisi di tiap tabel app:
+- **FEE PRINTER** (urut Fee/TVL terbesar): 1. SKYNET-SOL (3,80 %), 2. TWO-SOL (3,26 %).
+- **SELISIH BESAR** (urut selisih terbesar, hanya positif, tanpa pool gugur keamanan): 1. SAKURA-SOL (+0,433), 2. INSTAR-SOL (+0,351).
+
+Catatan:
+- SKYNET-SOL punya peringatan transfer fee 1 % (critical). Ini hanya label, tidak menggugurkan pool.
+- Dua pool ETCHY-SOL memakai token yang sama (`GM8EysY…`), beda pool.
+- Di daftar ini, pool dengan Fee/TVL terbesar (INSTAR 44,49 %) justru punya selisih fee/volume besar, sehingga tidak masuk FEE PRINTER.
+
 ## 2026-12-13 — SELISIH BESAR: hanya selisih positif, fungsi keamanan berlaku
 
 Permintaan user: SELISIH BESAR hanya untuk selisih positif. Fungsi keamanan juga diterapkan.
