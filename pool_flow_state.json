@@ -3035,13 +3035,5 @@
       ]
     }
   ],
-  "summary_snapshot": {
-    "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs": {
-      "symbol": "TWO",
-      "label": "FEE PRINTER",
-      "fee_tvl": 3.097116448399216,
-      "excess": 0.03477928846804068,
-      "net": -46112.42282129824
-    }
-  }
+  "summary_snapshot": {}
 }
