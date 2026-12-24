@@ -314,6 +314,15 @@ class FeePrinter12hTableUiTest(unittest.TestCase):
         self.assertIn("Fee/TVL 12 jam", header)
         self.assertIn("Selisih fee/vol 12 jam", header)
         self.assertLess(header.index(">Fee/TVL</th>"), header.index(">Fee/TVL 12 jam</th>"))
+        for title in ("Fee/volume 12 jam", "Volume 12 jam", "Fee 12 jam"):
+            self.assertIn(title, header)
+        self.assertLess(header.index(">Fee/TVL 12 jam</th>"), header.index(">Volume 12 jam</th>"))
+
+    def test_nilai_12_jam_tampil_di_tabel(self):
+        import pool_flow_ui as ui
+        html = ui._fee_printer_table_html(pf.fee_printer_rows(_scan_result()["passing"]))
+        body = html.split("<tbody>", 1)[1]
+        self.assertIn(">" + pf.fmt_pct2(pf.short_fee_volume_pct(pf.fee_printer_rows(_scan_result()["passing"])[0])) + "</td>", body)
 
 
 if __name__ == "__main__":

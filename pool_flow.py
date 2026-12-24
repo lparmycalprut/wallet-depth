@@ -454,6 +454,18 @@ def short_fee_tvl(item: dict):
     return short.get("fee_tvl") if short else None
 
 
+def short_fee_volume_pct(item: dict):
+    """Fee/volume 12 jam (%) atau ``None`` bila pool tidak ada di listing 12 jam."""
+    short = item.get("short")
+    return fee_volume_pct(short) if short else None
+
+
+def short_activity(item: dict, key: str):
+    """Nilai aktivitas 12 jam (``volume``, ``fee``, dst.) atau ``None``."""
+    short = item.get("short")
+    return (short.get("activity") or {}).get(key) if short else None
+
+
 def short_fee_volume_excess(item: dict):
     """Fee/volume − tarif dasar 12 jam (poin persentase) atau ``None``."""
     short = item.get("short")

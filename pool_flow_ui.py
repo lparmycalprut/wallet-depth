@@ -25,7 +25,8 @@ SLOW_FEE_PRINTER_BORDER = "rgba(59,130,246,.85)"
 DEFAULT_BORDER = "rgba(128,128,128,.35)"
 
 TABLE_HEADERS = ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif",
-                 "Fee/TVL", "Fee/TVL 12 jam", "Selisih fee/vol 12 jam", "Net deposit", "Avg volume/menit (pool)",
+                 "Fee/TVL", "Fee/TVL 12 jam", "Fee/volume 12 jam", "Selisih fee/vol 12 jam",
+                 "Volume 12 jam", "Fee 12 jam", "Net deposit", "Avg volume/menit (pool)",
                  "Avg volume/menit ÷ TVL", "Avg fee/menit ÷ TVL",
                  "Volume 24H (pool)", "Peringatan keamanan"]
 
@@ -288,7 +289,10 @@ def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str
             _html.escape(pf.fmt_pct2(pf.fee_volume_excess(row))),
             _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
             _html.escape(pf.fmt_pct2(pf.short_fee_tvl(row))),
+            _html.escape(pf.fmt_pct2(pf.short_fee_volume_pct(row))),
             _html.escape(pf.fmt_pct2(pf.short_fee_volume_excess(row))),
+            _html.escape(pf.fmt_usd(pf.short_activity(row, "volume"))),
+            _html.escape(pf.fmt_usd(pf.short_activity(row, "fee"))),
             _html.escape(pf.fmt_usd(row.get("net_deposits"))),
             _html.escape(pf.fmt_usd2(row["avg_volume"])),
             _html.escape(pf.fmt_ratio_pct(pf.avg_volume_tvl_ratio(row))),
