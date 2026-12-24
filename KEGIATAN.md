@@ -1,5 +1,13 @@
 # Kegiatan
 
+## RINGKASAN dan FEE PRINTER: kolom Fee/volume 12 jam dihapus
+
+Permintaan user: `Fee/volume 12 jam` tidak ditampilkan. Tersisa `Fee/TVL 12 jam` dan `Selisih fee/vol 12 jam`.
+
+- `pool_flow_ui.py`: `SHORT_DETAIL_HEADERS` dan `_short_detail_cells` dipangkas ke dua kolom.
+- `pool_flow.py`: `short_fee_volume_pct` dihapus (tidak dipakai lagi).
+- Tes: `SummaryTableColumnsTest`, `FeePrinter12hTableUiTest` diperbarui.
+
 ## RINGKASAN dan FEE PRINTER: kolom Volume 12 jam dan Fee 12 jam dihapus
 
 Permintaan user: kolom `Volume 12 jam` dan `Fee 12 jam` tidak perlu ditampilkan. Tersisa `Fee/TVL 12 jam`, `Fee/volume 12 jam`, dan `Selisih fee/vol 12 jam`.
