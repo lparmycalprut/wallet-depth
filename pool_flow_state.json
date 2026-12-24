@@ -2967,13 +2967,5 @@
       ]
     }
   ],
-  "summary_snapshot": {
-    "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo": {
-      "symbol": "SKYNET",
-      "label": "FEE PRINTER",
-      "fee_tvl": 6.4626261372204095,
-      "excess": 0.10780002635977182,
-      "net": 89199.90819072351
-    }
-  }
+  "summary_snapshot": {}
 }
