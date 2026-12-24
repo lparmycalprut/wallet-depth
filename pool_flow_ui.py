@@ -25,7 +25,7 @@ SLOW_FEE_PRINTER_BORDER = "rgba(59,130,246,.85)"
 DEFAULT_BORDER = "rgba(128,128,128,.35)"
 
 # Kolom rincian 12 jam (permintaan user): sama di tabel FEE PRINTER dan RINGKASAN.
-SHORT_DETAIL_HEADERS = ["Fee/TVL 12 jam", "Fee/volume 12 jam", "Selisih fee/vol 12 jam"]
+SHORT_DETAIL_HEADERS = ["Fee/TVL 12 jam", "Selisih fee/vol 12 jam"]
 
 TABLE_HEADERS = ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif",
                  "Fee/TVL", *SHORT_DETAIL_HEADERS, "Net deposit", "Avg volume/menit (pool)",
@@ -280,7 +280,6 @@ def _short_detail_cells(row: dict) -> list:
     """Sel rincian 12 jam (``SHORT_DETAIL_HEADERS``), sudah di-escape."""
     return [
         _html.escape(pf.fmt_pct2(pf.short_fee_tvl(row))),
-        _html.escape(pf.fmt_pct2(pf.short_fee_volume_pct(row))),
         _html.escape(pf.fmt_pct2(pf.short_fee_volume_excess(row))),
     ]
 

@@ -240,7 +240,7 @@ class SummaryTableColumnsTest(unittest.TestCase):
         rows = pf.summary_rows(_scan_result())
         html = ui._summary_table_html(rows)
         header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
-        for title in ("Fee/TVL 12 jam", "Fee/volume 12 jam", "Selisih fee/vol 12 jam"):
+        for title in ("Fee/TVL 12 jam", "Selisih fee/vol 12 jam"):
             self.assertIn(title, header)
         self.assertLess(header.index(">Fee/TVL</th>"), header.index(">Fee/TVL 12 jam</th>"))
         self.assertLess(header.index(">Fee/TVL 12 jam</th>"), header.index(">Peringatan keamanan</th>"))
@@ -324,7 +324,8 @@ class FeePrinter12hTableUiTest(unittest.TestCase):
         self.assertIn("Fee/TVL 12 jam", header)
         self.assertIn("Selisih fee/vol 12 jam", header)
         self.assertLess(header.index(">Fee/TVL</th>"), header.index(">Fee/TVL 12 jam</th>"))
-        self.assertIn("Fee/volume 12 jam", header)
+        self.assertIn("Selisih fee/vol 12 jam", header)
+        self.assertNotIn("Fee/volume 12 jam", header)
         self.assertNotIn("Volume 12 jam", header)
         self.assertNotIn("Fee 12 jam", header)
 
@@ -332,7 +333,8 @@ class FeePrinter12hTableUiTest(unittest.TestCase):
         import pool_flow_ui as ui
         html = ui._fee_printer_table_html(pf.fee_printer_rows(_scan_result()["passing"]))
         body = html.split("<tbody>", 1)[1]
-        self.assertIn(">" + pf.fmt_pct2(pf.short_fee_volume_pct(pf.fee_printer_rows(_scan_result()["passing"])[0])) + "</td>", body)
+        item = pf.fee_printer_rows(_scan_result()["passing"])[0]
+        self.assertIn(">" + pf.fmt_pct2(pf.short_fee_tvl(item)) + "</td>", body)
 
 
 if __name__ == "__main__":
