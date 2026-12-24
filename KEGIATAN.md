@@ -1,5 +1,18 @@
 # Kegiatan
 
+## RINGKASAN: rincian 12 jam; tabel FEE PRINTER kembali tertutup
+
+Permintaan user: tabel FEE PRINTER disembunyikan lagi (dropdown tertutup). Detail 12 jam ditampilkan di RINGKASAN.
+
+- `pool_flow_ui.py`: `expanded=False` untuk expander FEE PRINTER (kembali seperti 2026-12-13). RINGKASAN menambah lima kolom 12 jam setelah Fee/TVL: `SHORT_DETAIL_HEADERS` dan `_short_detail_cells` (sumber sama dengan tabel FEE PRINTER). Net deposit dan TVL tetap bersebelahan.
+- Tes: `SummaryTableColumnsTest.test_ringkasan_memuat_rincian_12_jam`. Pytest 771 lolos, pyflakes bersih.
+
+## FEE PRINTER: tabel tampil terbuka
+
+Permintaan user: tabel FEE PRINTER tampil lagi dan tidak disembunyikan. Dropdown tetap ada, tetapi terbuka saat halaman dibuka (`expanded=True`, sebelumnya tertutup sejak 2026-12-13).
+
+- `pool_flow_ui.py`: `st.expander` FEE PRINTER `expanded=True`.
+
 ## FEE PRINTER: kolom rincian 12 jam di tabel
 
 Permintaan user: detail kolom untuk 12 jam juga ditambahkan.

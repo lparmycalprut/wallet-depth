@@ -24,9 +24,11 @@ FEE_PRINTER_TITLE_CLASS = "fee-printer-title"  # judul FEE PRINTER: hijau tua me
 SLOW_FEE_PRINTER_BORDER = "rgba(59,130,246,.85)"
 DEFAULT_BORDER = "rgba(128,128,128,.35)"
 
+# Kolom rincian 12 jam (permintaan user): sama di tabel FEE PRINTER dan RINGKASAN.
+SHORT_DETAIL_HEADERS = ["Fee/TVL 12 jam", "Fee/volume 12 jam", "Selisih fee/vol 12 jam", "Volume 12 jam", "Fee 12 jam"]
+
 TABLE_HEADERS = ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif",
-                 "Fee/TVL", "Fee/TVL 12 jam", "Fee/volume 12 jam", "Selisih fee/vol 12 jam",
-                 "Volume 12 jam", "Fee 12 jam", "Net deposit", "Avg volume/menit (pool)",
+                 "Fee/TVL", *SHORT_DETAIL_HEADERS, "Net deposit", "Avg volume/menit (pool)",
                  "Avg volume/menit ÷ TVL", "Avg fee/menit ÷ TVL",
                  "Volume 24H (pool)", "Peringatan keamanan"]
 
@@ -74,7 +76,7 @@ def _render_scan_result(result: dict) -> None:
 
 
 SUMMARY_HEADERS = ["Token / pool", "Asal tabel", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit",
-                   "TVL", "Fee/TVL", "Peringatan keamanan"]
+                   "TVL", "Fee/TVL", *SHORT_DETAIL_HEADERS, "Peringatan keamanan"]
 SUMMARY_BORDER = "rgba(34,197,94,.85)"  # hijau: RINGKASAN (permintaan user, 2026-11-15)
 # Badge asal tabel: warna sama dengan judul/border tabel di halaman.
 _SUMMARY_BADGE = {
@@ -100,6 +102,7 @@ def _summary_table_html(entries: list) -> str:
             _html.escape(pf.fmt_usd(row.get("net_deposits"))),
             _html.escape(pf.fmt_usd(row.get("tvl"))),
             _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
+            *_short_detail_cells(row),
             _html.escape("; ".join([*(row.get("reasons") or []), *(row.get("warnings") or [])]) or "—"),
         ]
         body.append((cells, False))
@@ -273,6 +276,17 @@ def _table_html(headers: list, body: list, accent: str, *, align: list | None = 
     )
 
 
+def _short_detail_cells(row: dict) -> list:
+    """Sel rincian 12 jam (``SHORT_DETAIL_HEADERS``), sudah di-escape."""
+    return [
+        _html.escape(pf.fmt_pct2(pf.short_fee_tvl(row))),
+        _html.escape(pf.fmt_pct2(pf.short_fee_volume_pct(row))),
+        _html.escape(pf.fmt_pct2(pf.short_fee_volume_excess(row))),
+        _html.escape(pf.fmt_usd(pf.short_activity(row, "volume"))),
+        _html.escape(pf.fmt_usd(pf.short_activity(row, "fee"))),
+    ]
+
+
 def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str = DEFAULT_BORDER) -> str:
     """Tabel FEE PRINTER (24H). Satu baris per pool, urut Fee/TVL terbesar (urutan dari pemanggil).
 
@@ -288,11 +302,7 @@ def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str
             _html.escape(pf.fmt_pct2(pf.fee_volume_pct(row))),
             _html.escape(pf.fmt_pct2(pf.fee_volume_excess(row))),
             _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
-            _html.escape(pf.fmt_pct2(pf.short_fee_tvl(row))),
-            _html.escape(pf.fmt_pct2(pf.short_fee_volume_pct(row))),
-            _html.escape(pf.fmt_pct2(pf.short_fee_volume_excess(row))),
-            _html.escape(pf.fmt_usd(pf.short_activity(row, "volume"))),
-            _html.escape(pf.fmt_usd(pf.short_activity(row, "fee"))),
+            *_short_detail_cells(row),
             _html.escape(pf.fmt_usd(row.get("net_deposits"))),
             _html.escape(pf.fmt_usd2(row["avg_volume"])),
             _html.escape(pf.fmt_ratio_pct(pf.avg_volume_tvl_ratio(row))),
