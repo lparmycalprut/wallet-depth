@@ -1,5 +1,13 @@
 # Kegiatan
 
+## FEE PRINTER: kolom rincian 12 jam di tabel
+
+Permintaan user: detail kolom untuk 12 jam juga ditambahkan.
+
+- `pool_flow_ui.py`: tabel FEE PRINTER menambah `Fee/volume 12 jam`, `Volume 12 jam`, dan `Fee 12 jam`, melengkapi `Fee/TVL 12 jam` dan `Selisih fee/vol 12 jam`. Total 17 kolom.
+- `pool_flow.py`: `short_fee_volume_pct`, `short_activity` (nilai aktivitas 12 jam dari listing 12 jam).
+- Tes: `FeePrinter12hTableUiTest`. Pytest 770 lolos, pyflakes bersih.
+
 ## FEE PRINTER: syarat tambahan listing 12 jam
 
 Permintaan user: Fee/TVL 12 jam minimal 1,5 %, dan selisih fee/volume 12 jam tetap dalam band ±0,25. Syarat 24 jam tetap berlaku (keduanya harus lolos).
