@@ -5,6 +5,7 @@ Aturan (permintaan user, 2026-11-24): volatility 0,01–3 %, fee/active TVL ≥ 
 net deposit ≥ +10.000 USD. Urut fee/active TVL ÷ volatility terbesar dulu.
 Filter server = curl user (urutan parameter persis), dua batas waktu dihitung dari waktu scan.
 """
+import copy
 import json
 import sys
 import tempfile
@@ -63,8 +64,13 @@ def _fp(pool, fa, vol, *, net=20_000.0, symbol="FP", mint=None):
     return _row(pool, symbol, fa=fa, vol=vol, net=net, mint=mint)
 
 
+def mirror_short(rows):
+    """Listing 12 jam tiruan: baris yang sama (metrik 12 jam = 24 jam), tanpa jaringan."""
+    return (copy.deepcopy(rows), [], False)
+
+
 def _scan(rows):
-    return pf.scan_pools(listing=(rows, [], False))
+    return pf.scan_pools(listing=(rows, [], False), listing_short=mirror_short(rows))
 
 
 # pool, symbol, fee, tvl, active_tvl, holders, mcap, volatility, fee/active TVL, open, active
@@ -156,7 +162,7 @@ def _sec(*, tvl=20_000.0, deposits=None, withdraws=None, fa=10.0, avg=None, **to
 
 def _summary_entries(rows_12h):
     """Hasil ``summary_rows`` dari listing 12H tiruan (tanpa jaringan)."""
-    return pf.summary_rows(pf.scan_pools(listing=(rows_12h, [], False)))
+    return pf.summary_rows(pf.scan_pools(listing=(rows_12h, [], False), listing_short=mirror_short(rows_12h)))
 
 
 def _slow_pool(row):
@@ -304,7 +310,7 @@ class PaginationTest(unittest.TestCase):
         self.assertTrue(truncated)
 
     def test_truncated_diteruskan_ke_scan(self):
-        result = pf.scan_pools(listing=([], [], True))
+        result = pf.scan_pools(listing=([], [], True), listing_short=([], [], False))
         self.assertTrue(result["truncated"])
 
 
@@ -483,7 +489,8 @@ class ScanTest(unittest.TestCase):
         self.assertEqual(len(result["passing"]), 1)
 
     def test_truncated_dan_error_ikut_dilaporkan(self):
-        result = pf.scan_pools(listing=([_fp("T" * 44, fa=8.0, vol=2.0)], ["gagal"], True))
+        result = pf.scan_pools(listing=([_fp("T" * 44, fa=8.0, vol=2.0)], ["gagal"], True),
+                               listing_short=([], [], False))
         self.assertTrue(result["truncated"])
         self.assertEqual(result["listing_errors"], 1)
 
@@ -604,7 +611,8 @@ class AlertCronTest(unittest.TestCase):
     def test_listing_terpotong_diberi_peringatan(self):
         messages = self.alert.run_summary(
             pf.empty_state(),
-            scan=lambda: pf.scan_pools(listing=([_fp("Z" * 44, fa=8.0, vol=2.0)], [], True)))
+            scan=lambda: pf.scan_pools(listing=([_fp("Z" * 44, fa=8.0, vol=2.0)], [], True),
+                                       listing_short=([_fp("Z" * 44, fa=8.0, vol=2.0)], [], False)))
         self.assertIn("listing belum lengkap", messages[0][0])
 
     def _main(self, rows, send=(True, "")):
@@ -818,3 +826,91 @@ class ExcessTableTest(unittest.TestCase):
         self.assertEqual(pf.excess_rows(result)[0]["symbol"], "BIG")
         self.assertEqual(pf.summary_table_rows(result), [])
         self.assertEqual(pf.summary_rows(result), [])
+
+
+SHORT_POOL = "H" * 44
+
+
+class FeePrinter12hTest(unittest.TestCase):
+    """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user): fee/TVL 12 jam ≥ 1,5 % dan
+    selisih fee/volume 12 jam dalam ±0,25 (inklusif). Syarat 24 jam tetap berlaku."""
+
+    def _short_row(self, *, ftvl=2.0, excess=0.0, pool=SHORT_POOL):
+        row = _row(pool, "SHORT", fee=2.0, ftvl=ftvl)
+        row["fee"] = row["volume"] * (2.0 + excess) / 100.0  # tarif dasar 2 %
+        return row
+
+    def _item(self, short_row):
+        item = pf.evaluate_pool(_fp(SHORT_POOL, fa=8.0, vol=2.0))
+        item["short"] = pf.short_metrics(short_row) if short_row is not None else None
+        return item
+
+    def test_fee_tvl_12j_tepat_1_5_lolos(self):
+        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=1.5))))
+
+    def test_fee_tvl_12j_di_bawah_1_5_gugur(self):
+        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=1.49))))
+
+    def test_fee_tvl_12j_kosong_gugur(self):
+        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=None))))
+
+    def test_selisih_12j_tepat_plus_0_25_lolos(self):
+        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(excess=0.25))))
+
+    def test_selisih_12j_di_atas_plus_0_25_gugur(self):
+        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(excess=0.26))))
+
+    def test_selisih_12j_tepat_minus_0_25_lolos(self):
+        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.25))))
+
+    def test_selisih_12j_di_bawah_minus_0_25_gugur(self):
+        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.26))))
+
+    def test_pool_tanpa_data_12j_gugur(self):
+        self.assertEqual(pf.fee_printer_rows([self._item(None)]), [])
+
+    def test_24j_gugur_walau_12j_lolos(self):
+        row = _fp(SHORT_POOL, fa=8.0, vol=2.0)
+        row["fee_tvl_ratio"] = 2.0  # 24 jam di bawah 3 %
+        item = pf.evaluate_pool(row)
+        item["short"] = pf.short_metrics(self._short_row(ftvl=2.0))
+        self.assertEqual(pf.fee_printer_rows([item]), [])
+
+    def test_scan_hanya_pool_yang_ada_di_kedua_listing(self):
+        a = _fp("A" * 44, fa=8.0, vol=2.0, symbol="AAA")
+        b = _fp("B" * 44, fa=8.0, vol=2.0, symbol="BBB")
+        result = pf.scan_pools(listing=([a, b], [], False),
+                               listing_short=([self._short_row(pool="A" * 44)], [], False))
+        self.assertEqual([r["symbol"] for r in pf.fee_printer_rows(result["passing"])], ["AAA"])
+
+    def test_scan_ambil_listing_12j_dengan_timeframe_dan_filter_sendiri(self):
+        calls = []
+
+        def fake(max_pages=100, **listing):
+            calls.append(listing)
+            return [], [], False
+
+        with mock.patch.object(pf, "fetch_listing", side_effect=fake):
+            pf.scan_pools(now_ms=1_800_000_000_000)
+        self.assertEqual(len(calls), 2)
+        self.assertNotIn("timeframe", calls[0])  # listing 24 jam: default
+        self.assertEqual(calls[1]["timeframe"], "12h")
+        self.assertIn("&&fee_tvl_ratio>=3&&", calls[0]["server_filter"])
+        self.assertIn("&&fee_tvl_ratio>=1.5&&", calls[1]["server_filter"])
+
+    def test_filter_server_12j_memakai_ambang_1_5(self):
+        text = pf.flow_server_filter(1_800_000_000_000, fee_tvl_min=pf.FLOW_SHORT_SERVER_MIN_FEE_TVL)
+        self.assertIn("&&fee_tvl_ratio>=1.5&&", text)
+        self.assertNotIn("fee_tvl_ratio>=3", text)
+
+    def test_listing_12j_gagal_ikut_dilaporkan(self):
+        result = pf.scan_pools(listing=([], [], False), listing_short=([], ["gagal"], True))
+        self.assertTrue(result["truncated"])
+        self.assertEqual(result["listing_errors"], 1)
+
+    def test_ringkasan_dan_alert_ikut_syarat_12j(self):
+        a = _fp("A" * 44, fa=8.0, vol=2.0, symbol="AAA")
+        result = pf.scan_pools(listing=([a], [], False), listing_short=([], [], False))
+        self.assertEqual(pf.summary_rows(result), [])
+        self.assertEqual(pf.summary_table_rows(result), [])
+

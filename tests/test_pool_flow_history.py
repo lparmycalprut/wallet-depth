@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT))
 
 import pool_flow as pf  # noqa: E402
 import pool_flow_history as pfh  # noqa: E402
-from tests.test_pool_flow import _row  # noqa: E402
+from tests.test_pool_flow import _row, mirror_short  # noqa: E402
 
 OK_A = "A" * 44
 OK_B = "B" * 44
@@ -28,7 +28,7 @@ def _fp_row(pool, symbol, *, ftvl=5.0, excess=0.0, net=20_000.0, holders=None):
 
 
 def _result(rows, *, truncated=False, errors=0):
-    return pf.scan_pools(listing=(rows, [None] * errors, truncated))
+    return pf.scan_pools(listing=(rows, [None] * errors, truncated), listing_short=mirror_short(rows))
 
 
 def _keys(events):
@@ -225,3 +225,24 @@ class AlertRunTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ShortReasonTest(unittest.TestCase):
+    def _res(self, short_rows, ftvl=5.0):
+        return pf.scan_pools(listing=([_fp_row(X, "XRAY", ftvl=ftvl)], [], False),
+                             listing_short=(short_rows, [], False))
+
+    def test_fee_tvl_12j_di_bawah_ambang_keluar_dengan_alasan(self):
+        state = pf.empty_state()
+        pfh.record_summary(state, self._res([_fp_row(X, "XRAY", ftvl=2.0)]))
+        events = pfh.record_summary(state, self._res([_fp_row(X, "XRAY", ftvl=1.0)]))
+        self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
+        self.assertEqual(events[0]["reason"], "Fee/TVL 12 jam di bawah 1,5 %")
+
+    def test_pool_hilang_dari_listing_12j_keluar_dengan_alasan(self):
+        state = pf.empty_state()
+        pfh.record_summary(state, self._res([_fp_row(X, "XRAY", ftvl=2.0)]))
+        events = pfh.record_summary(state, self._res([]))
+        self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
+        self.assertIn("listing 12 jam", events[0]["reason"])
+

@@ -5,9 +5,9 @@ logika di `pool_flow.py`, alert di `scripts/pool_flow_alert.py`). Tujuannya: AI 
 mengulang filter, pengurutan, dan alert FEE PRINTER tanpa membaca kode.
 Aturan di sini mengikuti permintaan user 2026-11-24. Kalau kode berubah, perbarui dokumen ini.
 
-## 1. Sumber data: satu listing Meteora (24H)
+## 1. Sumber data: dua listing Meteora (24H dan 12H)
 
-Hanya satu endpoint, tanpa data per token dan tanpa scan lain.
+Listing 24H adalah dasar tabel. Listing 12H (`timeframe=12h`, filter yang sama kecuali `fee_tvl_ratio>=1.5`) ikut diambil sebagai syarat tambahan FEE PRINTER (permintaan user). Pool dicocokkan per alamat pool. Pool yang tidak ada di listing 12H gugur. Tanpa data per token dan tanpa scan lain.
 
 ```bash
 curl -s "https://pool-discovery-api.datapi.meteora.ag/pools?page_size=50&timeframe=24h&category=top&filter_by=base_token_has_high_supply_concentration%3Dfalse%26%26base_token_has_high_single_ownership%3Dfalse%26%26pool_type%3Ddlmm%26%26base_token_market_cap%3E%3D20000%26%26base_token_created_at%3C%3D<NOW_MS>%26%26base_token_holders%3E%3D1500%26%26pool_created_at%3C%3D<NOW_MS_MINUS_24H>%26%26tvl%3E%3D30000%26%26fee_tvl_ratio%3E%3D1%26%26fee_pct%3E%3D0.5%26%26active_tvl%3E%3D10000"
@@ -75,6 +75,7 @@ Setiap elemen `data` adalah satu pool. Field yang dipakai:
    `total_withdraws` > `total_deposits`. Field kosong tidak dihitung sebagai masalah.
 4. **Syarat FEE PRINTER** (`fee_printer_ok`), sejak 2026-12-12, inklusif:
    - `fee_tvl_ratio` (Fee/TVL 24H) ≥ 3 % (`FLOW_MIN_FEE_TVL`). Data kosong berarti gugur.
+   - **Syarat 12H** (`short_fee_printer_ok`, permintaan user): `fee_tvl_ratio` (Fee/TVL 12H) ≥ 1,5 % (`FLOW_SHORT_MIN_FEE_TVL`), dan fee/volume − tarif dasar 12H di antara −0,25 dan +0,25 (inklusif). Pool tanpa baris di listing 12H gugur. Kedua syarat (24H dan 12H) harus lolos.
    - `fee/volume − tarif dasar` di antara −0,25 dan +0,25 poin persentase, inklusif (`fee_volume_excess`, `FLOW_MIN_FEE_VOLUME_EXCESS` / `FLOW_MAX_FEE_VOLUME_EXCESS`; sejak 2026-12-13, sebelumnya hanya batas atas). Data fee atau volume kosong berarti gugur.
    - Net deposit **bukan** syarat (hanya data, permintaan user 2026-12-12). Volatility dan fee/active TVL sudah dihapus dari syarat (2026-11-30).
 5. **Urutan** (`fee_printer_rows`): **Fee/TVL terbesar dulu** (permintaan user, 2026-11-30). Fee/TVL kosong di bawah. Seri mengikuti urutan listing (sort stabil).
@@ -119,7 +120,7 @@ Hasil langkah 5 = tabel FEE PRINTER dan isi RINGKASAN. Tidak ada tabel atau labe
 - Tiap scan terjadwal (`scripts/pool_flow_alert.py`) membandingkan tabel RINGKASAN (FEE PRINTER) dengan snapshot di state (`summary_snapshot`, nilai terakhir tiap pool: Fee/TVL, selisih, net, label).
 - Kejadian yang dicatat (`pool_flow_history.py`, `record_summary`):
   - **masuk**: pool baru di RINGKASAN.
-  - **keluar**: pool hilang dari RINGKASAN, dengan alasan dan nilai terakhir. Alasan: tidak lagi di listing (Fee/TVL < 3 % atau filter server lain), selisih fee/volume − tarif di luar ±0,25, kena blokir keamanan, atau tidak lagi memenuhi aturan.
+  - **keluar**: pool hilang dari RINGKASAN, dengan alasan dan nilai terakhir. Alasan: tidak lagi di listing (Fee/TVL 24H < 3 %, Fee/TVL 12H < 1,5 %, atau filter server lain), selisih fee/volume − tarif 24H atau 12H di luar ±0,25, kena blokir keamanan, atau tidak lagi memenuhi aturan.
 - Kejadian ditambahkan ke `pool_flow_history.jsonl` (maksimal 1000 baris, terbaru di bawah). File ini di-commit workflow bersama `pool_flow_state.json` hanya bila ada perubahan.
 - Riwayat tidak dicatat saat listing tidak lengkap (error atau terpotong), supaya pool yang hanya tidak terambil tidak dianggap keluar.
 - Baseline pertama: state hanya mulai menyimpan snapshot saat RINGKASAN sudah berisi pool. Kejadian pertama baru muncul dari scan berikutnya.
