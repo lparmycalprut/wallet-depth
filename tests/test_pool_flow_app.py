@@ -235,6 +235,16 @@ class SummaryTableColumnsTest(unittest.TestCase):
         self.assertIn(">2,00%</td>", html)     # fee/volume ALPHA (fee_pct 2 → 2,00 %)
         self.assertIn(">$25K</td>", html)      # net deposit ALPHA
 
+    def test_ringkasan_memuat_rincian_12_jam(self):
+        import pool_flow_ui as ui
+        rows = pf.summary_rows(_scan_result())
+        html = ui._summary_table_html(rows)
+        header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
+        for title in ("Fee/TVL 12 jam", "Fee/volume 12 jam", "Selisih fee/vol 12 jam", "Volume 12 jam", "Fee 12 jam"):
+            self.assertIn(title, header)
+        self.assertLess(header.index(">Fee/TVL</th>"), header.index(">Fee/TVL 12 jam</th>"))
+        self.assertLess(header.index(">Fee/TVL 12 jam</th>"), header.index(">Peringatan keamanan</th>"))
+
 
 class SummaryWarningTest(unittest.TestCase):
     def test_ringkasan_menampilkan_peringatan_keamanan(self):
