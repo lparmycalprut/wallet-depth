@@ -2947,13 +2947,5 @@
       ]
     }
   ],
-  "summary_snapshot": {
-    "4ZWg3FrdWNQyR46yPdQ1oNavSC8jLNvj2rHD3BL6tbir": {
-      "symbol": "Cheese",
-      "label": "FEE PRINTER",
-      "fee_tvl": 7.24246933855736,
-      "excess": 0.19150521814825794,
-      "net": 15024.101058547443
-    }
-  }
+  "summary_snapshot": {}
 }
