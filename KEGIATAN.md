@@ -1,5 +1,15 @@
 # Kegiatan
 
+## FEE PRINTER: syarat tambahan listing 12 jam
+
+Permintaan user: Fee/TVL 12 jam minimal 1,5 %, dan selisih fee/volume 12 jam tetap dalam band ±0,25. Syarat 24 jam tetap berlaku (keduanya harus lolos).
+
+- `pool_flow.py`: `FLOW_SHORT_TIMEFRAME` (12h), `FLOW_SHORT_MIN_FEE_TVL` (1,5), `short_fee_printer_ok`. `scan_pools` mengambil listing 12 jam kedua dengan filter server Fee/TVL ≥ 1,5. Pool dicocokkan per alamat. Kegagalan listing 12 jam ikut ditandai tidak lengkap.
+- `pool_flow_ui.py`: tabel FEE PRINTER punya kolom `Fee/TVL 12 jam` dan `Selisih fee/vol 12 jam` di sebelah Fee/TVL. Keterangan diperbarui.
+- `pool_flow_history.py`: alasan keluar untuk Fee/TVL 12 jam, selisih 12 jam, dan pool yang tidak ada di listing 12 jam.
+- Tes: `FeePrinter12hTest`, `FeePrinter12hTableUiTest`, `ShortReasonTest`. `mirror_short` untuk listing 12 jam tiruan. Pytest 769 lolos, pyflakes bersih.
+- Scan lewat kode masih gagal TLS EOF di sandbox, jadi hasil nyata belum diverifikasi dari kode.
+
 ## 2026-12-20 — Catatan hasil scan untuk riset: selisih fee/volume − base fee
 
 Permintaan user: catat posisi hasil scan dan selisihnya untuk bahan riset berikutnya. Maksud "selisih" adalah **fee/volume − base fee** (tarif dasar pool), bukan selisih fee/TVL terhadap ambang.

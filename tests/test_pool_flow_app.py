@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import pool_flow as pf  # noqa: E402
-from tests.test_pool_flow import _fp  # noqa: E402
+from tests.test_pool_flow import _fp, mirror_short  # noqa: E402
 
 FEE_A = _fp("A" * 44, fa=8.0, vol=2.0, net=25_000.0, symbol="ALPHA", mint="A" * 44)  # selisih 0,00
 FEE_B = _fp("B" * 44, fa=6.0, vol=3.0, net=10_000.0, symbol="BETA", mint="B" * 44)   # selisih 0,00
@@ -23,7 +23,7 @@ LISTING = [FEE_A, FEE_B, OUT_OF_RULE]
 
 
 def _scan_result(rows=LISTING):
-    return pf.scan_pools(listing=(rows, [], False))
+    return pf.scan_pools(listing=(rows, [], False), listing_short=mirror_short(rows))
 
 
 class FeePrinterTableTest(unittest.TestCase):
@@ -219,8 +219,6 @@ class WorkflowAndPagesTest(unittest.TestCase):
         self.assertFalse(any("Cek_LP_Keluar" in p.name for p in (ROOT / "pages_archived").iterdir()))
 
 
-if __name__ == "__main__":
-    unittest.main()
 
 
 class SummaryTableColumnsTest(unittest.TestCase):
@@ -306,3 +304,17 @@ class ExcessTableUiTest(unittest.TestCase):
             self.assertIn(header, html)
         self.assertIn("BIGOK", html)
         self.assertIn("top holders " + pf.fmt_pct(20.0), html)
+
+
+class FeePrinter12hTableUiTest(unittest.TestCase):
+    def test_tabel_fee_printer_memuat_kolom_12_jam(self):
+        import pool_flow_ui as ui
+        html = ui._fee_printer_table_html(pf.fee_printer_rows(_scan_result()["passing"]))
+        header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
+        self.assertIn("Fee/TVL 12 jam", header)
+        self.assertIn("Selisih fee/vol 12 jam", header)
+        self.assertLess(header.index(">Fee/TVL</th>"), header.index(">Fee/TVL 12 jam</th>"))
+
+
+if __name__ == "__main__":
+    unittest.main()

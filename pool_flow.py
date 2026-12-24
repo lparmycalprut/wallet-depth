@@ -42,6 +42,9 @@ FLOW_SERVER_MIN_TVL = 30_000  # USD
 FLOW_SERVER_MIN_ACTIVE_TVL = 10_000  # USD
 FLOW_MIN_FEE_TVL = 3  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-13; sebelumnya 5)
 FLOW_SERVER_MIN_FEE_TVL = FLOW_MIN_FEE_TVL  # filter server fee_tvl_ratio (sama dengan syarat lokal)
+FLOW_SHORT_TIMEFRAME = "12h"  # listing kedua: syarat tambahan FEE PRINTER (permintaan user)
+FLOW_SHORT_MIN_FEE_TVL = 1.5  # % — fee/TVL 12 jam minimal (inklusif), syarat tambahan FEE PRINTER
+FLOW_SHORT_SERVER_MIN_FEE_TVL = FLOW_SHORT_MIN_FEE_TVL  # filter server fee_tvl_ratio listing 12 jam
 FLOW_SERVER_MIN_FEE_PCT = 0.5  # fee tier pool (%)
 FLOW_POOL_MIN_AGE_HOURS = 24  # pool_created_at ≤ sekarang − 24 jam
 
@@ -153,7 +156,7 @@ def _get_payload(params: dict, *, timeout: int = HTTP_TIMEOUT) -> dict:
     return payload if isinstance(payload, dict) else {}
 
 
-def flow_server_filter(now_ms: float | None = None) -> str:
+def flow_server_filter(now_ms: float | None = None, *, fee_tvl_min: float = FLOW_SERVER_MIN_FEE_TVL) -> str:
     """Filter server (curl user, 2026-11-24), urutan parameter persis seperti curl.
 
     Dua batas waktu di curl user adalah nilai tetap saat curl dibuat (2026-11-24 01:34 UTC).
@@ -171,7 +174,7 @@ def flow_server_filter(now_ms: float | None = None) -> str:
         f"&&base_token_holders>={FLOW_SERVER_MIN_HOLDERS}"
         f"&&pool_created_at<={pool_cutoff}"
         f"&&tvl>={FLOW_SERVER_MIN_TVL}"
-        f"&&fee_tvl_ratio>={FLOW_SERVER_MIN_FEE_TVL}"
+        f"&&fee_tvl_ratio>={fee_tvl_min:g}"
         f"&&fee_pct>={FLOW_SERVER_MIN_FEE_PCT:g}"
         f"&&active_tvl>={FLOW_SERVER_MIN_ACTIVE_TVL}"
     )
@@ -436,6 +439,41 @@ def fee_printer_ok(item: dict) -> bool:
     return excess is not None and FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS
 
 
+def short_metrics(row: dict) -> dict:
+    """Metrik 12 jam satu pool dari listing 12 jam. Bentuknya sama dengan item yang dibaca ``fee_volume_excess``."""
+    return {
+        "fee_tvl": _num(row.get("fee_tvl_ratio")),  # % (fee 12 jam ÷ TVL × 100)
+        "fee_tier": _num(row.get("fee_pct")),
+        "activity": pool_activity(row),
+    }
+
+
+def short_fee_tvl(item: dict):
+    """Fee/TVL 12 jam (%) atau ``None`` bila pool tidak ada di listing 12 jam."""
+    short = item.get("short")
+    return short.get("fee_tvl") if short else None
+
+
+def short_fee_volume_excess(item: dict):
+    """Fee/volume − tarif dasar 12 jam (poin persentase) atau ``None``."""
+    short = item.get("short")
+    return fee_volume_excess(short) if short else None
+
+
+def short_fee_printer_ok(item: dict) -> bool:
+    """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user), inklusif:
+
+    - fee/TVL 12 jam ≥ 1,5 % (data kosong berarti gugur),
+    - fee/volume − tarif dasar 12 jam antara −0,25 dan +0,25 poin persentase.
+    Pool yang tidak ada di listing 12 jam gugur.
+    """
+    fee_tvl = short_fee_tvl(item)
+    if fee_tvl is None or fee_tvl < FLOW_SHORT_MIN_FEE_TVL:
+        return False
+    excess = short_fee_volume_excess(item)
+    return excess is not None and FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS
+
+
 def fee_tvl_desc_key(item: dict):
     """Kunci urut Fee/TVL terbesar dulu. Fee/TVL kosong di bawah (permintaan user, 2026-11-30)."""
     fee_tvl = item.get("fee_tvl")
@@ -443,11 +481,11 @@ def fee_tvl_desc_key(item: dict):
 
 
 def fee_printer_rows(passing: list) -> list:
-    """Pool FEE PRINTER: lolos ``fee_printer_ok``, urut Fee/TVL terbesar dulu.
+    """Pool FEE PRINTER: lolos ``fee_printer_ok`` (24 jam) dan ``short_fee_printer_ok`` (12 jam), urut Fee/TVL 24 jam terbesar dulu.
 
     Seri: urutan listing (sort stabil).
     """
-    rows = [item for item in passing if fee_printer_ok(item)]
+    rows = [item for item in passing if fee_printer_ok(item) and short_fee_printer_ok(item)]
     return sorted(rows, key=fee_tvl_desc_key)
 
 
@@ -508,9 +546,10 @@ def most_crowded(result: dict):
     }
 
 
-def _scan(rows: list, errors: list, truncated: bool, timeframe: str) -> dict:
+def _scan(rows: list, errors: list, truncated: bool, timeframe: str, *, rows_short: list | None = None) -> dict:
     """Evaluasi baris listing (tanpa duplikat pool). ``passing`` = pool yang tidak kena blokir keamanan.
 
+    ``rows_short`` = listing 12 jam. Metrik 12 jam tiap pool ada di ``short`` (``None`` bila pool tidak ada di listing itu).
     Urutan tampilan ada di ``fee_printer_rows``; ``passing`` hanya urut ``sort_key`` (untuk top-pool).
     """
     unique: dict[str, dict] = {}
@@ -518,12 +557,21 @@ def _scan(rows: list, errors: list, truncated: bool, timeframe: str) -> dict:
         address = str(row.get("pool_address") or "")
         if address and address not in unique:
             unique[address] = row
+    short_by_pool: dict[str, dict] = {}
+    for row in rows_short or []:
+        address = str(row.get("pool_address") or "")
+        if address and address not in short_by_pool:
+            short_by_pool[address] = short_metrics(row)
     results = [evaluate_pool(row) for row in unique.values()]
+    for item in results:
+        item["short"] = short_by_pool.get(item["pool"])
     passing = sorted((r for r in results if r["passes"]), key=sort_key)
     return {
         "timeframe": timeframe,
+        "timeframe_short": FLOW_SHORT_TIMEFRAME,
         "scanned_at": now_iso(),
         "listing_rows": len(rows),
+        "listing_rows_short": len(rows_short or []),
         "listing_errors": len(errors),
         "truncated": bool(truncated),
         "candidates": len(unique),
@@ -533,17 +581,25 @@ def _scan(rows: list, errors: list, truncated: bool, timeframe: str) -> dict:
 
 
 def scan_pools(max_pages: int = FLOW_MAX_PAGES, *, listing: tuple | None = None,
-               now_ms: float | None = None) -> dict:
-    """Scan lengkap: listing 24H (filter server-side) → cek keamanan → urutan.
+               listing_short: tuple | None = None, now_ms: float | None = None) -> dict:
+    """Scan lengkap: listing 24H dan listing 12H (keduanya dengan filter server) → cek keamanan → urutan.
 
-    ``listing`` = (rows, errors, truncated) untuk tes tanpa jaringan.
+    ``listing`` dan ``listing_short`` = (rows, errors, truncated) untuk tes tanpa jaringan.
     ``now_ms`` (opsional): waktu acuan filter server, untuk tes.
+    Listing 12H ikut tidak lengkap bila gagal; hasil lalu ditandai ``truncated``.
     """
     if listing is not None:
         rows, errors, truncated = listing
     else:
         rows, errors, truncated = fetch_listing(max_pages, server_filter=flow_server_filter(now_ms))
-    return _scan(rows, errors, truncated, FLOW_TIMEFRAME)
+    if listing_short is not None:
+        rows_short, errors_short, truncated_short = listing_short
+    else:
+        rows_short, errors_short, truncated_short = fetch_listing(
+            max_pages, timeframe=FLOW_SHORT_TIMEFRAME,
+            server_filter=flow_server_filter(now_ms, fee_tvl_min=FLOW_SHORT_SERVER_MIN_FEE_TVL))
+    return _scan(rows, [*errors, *errors_short], bool(truncated or truncated_short), FLOW_TIMEFRAME,
+                 rows_short=rows_short)
 
 
 # ---------------------------------------------------------------------------

@@ -23,8 +23,9 @@ HISTORY_CAP = 1000  # baris kejadian terakhir yang disimpan
 EVENT_NEW = "masuk"
 EVENT_OUT = "keluar"
 
-REASON_NOT_LISTED = (f"tidak lagi di listing Meteora (kemungkinan Fee/TVL di bawah {pf.FLOW_MIN_FEE_TVL:g} % "
-                     "atau filter server lain)")
+_SHORT_MIN_TEXT = f"{pf.FLOW_SHORT_MIN_FEE_TVL:g}".replace(".", ",")
+REASON_NOT_LISTED = (f"tidak lagi di listing Meteora (kemungkinan Fee/TVL 24 jam di bawah {pf.FLOW_MIN_FEE_TVL:g} % "
+                     f"atau 12 jam di bawah {_SHORT_MIN_TEXT} %, atau filter server lain)")
 REASON_FALLBACK = "tidak lagi memenuhi aturan RINGKASAN"
 
 
@@ -57,6 +58,14 @@ def _exit_reason(item: dict | None) -> str:
         return "fee/volume kosong"
     if not pf.FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= pf.FLOW_MAX_FEE_VOLUME_EXCESS:
         return f"selisih fee/volume − tarif di luar ±{pf.FLOW_MAX_FEE_VOLUME_EXCESS:g}".replace(".", ",")
+    short = item.get("short")
+    if short is None:
+        return f"tidak ada di listing 12 jam (kemungkinan Fee/TVL 12 jam di bawah {_SHORT_MIN_TEXT} %)"
+    short_fee_tvl = short.get("fee_tvl")
+    if short_fee_tvl is None or short_fee_tvl < pf.FLOW_SHORT_MIN_FEE_TVL:
+        return f"Fee/TVL 12 jam di bawah {_SHORT_MIN_TEXT} %"
+    if not pf.short_fee_printer_ok(item):
+        return f"selisih fee/volume 12 jam − tarif di luar ±{pf.FLOW_MAX_FEE_VOLUME_EXCESS:g}".replace(".", ",")
     return REASON_FALLBACK
 
 
