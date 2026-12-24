@@ -240,7 +240,7 @@ class SummaryTableColumnsTest(unittest.TestCase):
         rows = pf.summary_rows(_scan_result())
         html = ui._summary_table_html(rows)
         header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
-        for title in ("Fee/TVL 12 jam", "Fee/volume 12 jam", "Selisih fee/vol 12 jam", "Volume 12 jam", "Fee 12 jam"):
+        for title in ("Fee/TVL 12 jam", "Fee/volume 12 jam", "Selisih fee/vol 12 jam"):
             self.assertIn(title, header)
         self.assertLess(header.index(">Fee/TVL</th>"), header.index(">Fee/TVL 12 jam</th>"))
         self.assertLess(header.index(">Fee/TVL 12 jam</th>"), header.index(">Peringatan keamanan</th>"))
@@ -324,9 +324,9 @@ class FeePrinter12hTableUiTest(unittest.TestCase):
         self.assertIn("Fee/TVL 12 jam", header)
         self.assertIn("Selisih fee/vol 12 jam", header)
         self.assertLess(header.index(">Fee/TVL</th>"), header.index(">Fee/TVL 12 jam</th>"))
-        for title in ("Fee/volume 12 jam", "Volume 12 jam", "Fee 12 jam"):
-            self.assertIn(title, header)
-        self.assertLess(header.index(">Fee/TVL 12 jam</th>"), header.index(">Volume 12 jam</th>"))
+        self.assertIn("Fee/volume 12 jam", header)
+        self.assertNotIn("Volume 12 jam", header)
+        self.assertNotIn("Fee 12 jam", header)
 
     def test_nilai_12_jam_tampil_di_tabel(self):
         import pool_flow_ui as ui
