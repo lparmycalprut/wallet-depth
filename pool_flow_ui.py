@@ -63,8 +63,8 @@ def _render_scan_result(result: dict) -> None:
     rows = pf.fee_printer_rows(passing)
     top = pf.most_crowded(result)
     top_pool = top["pool"] if top else None
-    # Tabel FEE PRINTER dilipat (dropdown) supaya halaman lebih ringkas (permintaan user, 2026-12-13).
-    with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=False):
+    # Tabel FEE PRINTER tampil terbuka (permintaan user): tidak disembunyikan saat halaman dibuka.
+    with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=True):
         st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
         st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ 3 % (24 jam) dan ≥ 1,5 % (12 jam) · "
                     f"fee/volume − tarif dasar −0,25 s/d +0,25 (24 jam dan 12 jam) · "

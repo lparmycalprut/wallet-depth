@@ -1,5 +1,11 @@
 # Kegiatan
 
+## FEE PRINTER: tabel tampil terbuka
+
+Permintaan user: tabel FEE PRINTER tampil lagi dan tidak disembunyikan. Dropdown tetap ada, tetapi terbuka saat halaman dibuka (`expanded=True`, sebelumnya tertutup sejak 2026-12-13).
+
+- `pool_flow_ui.py`: `st.expander` FEE PRINTER `expanded=True`.
+
 ## FEE PRINTER: kolom rincian 12 jam di tabel
 
 Permintaan user: detail kolom untuk 12 jam juga ditambahkan.
