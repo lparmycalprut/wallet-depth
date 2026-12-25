@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 2843,
+    "next_no": 2844,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -78,22 +78,12 @@
       "3ryiundQ15cDf2WLDkcdTDnm29QLBP28Y2tfnQEAr5XR": 2395,
       "AAdZBNZpGmfeHe98QM4wAmhahZ4STFvcpwbmC42Aca33": 2471,
       "4ZWg3FrdWNQyR46yPdQ1oNavSC8jLNvj2rHD3BL6tbir": 2789,
-      "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": 2842,
-      "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X": 2842,
-      "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K": 2842
+      "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": 2843,
+      "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X": 2843,
+      "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K": 2843
     }
   },
   "alerts": [
-    {
-      "no": 2543,
-      "kind": "summary",
-      "at": "2026-12-22T05:22:21Z",
-      "pools": [
-        "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F",
-        "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo",
-        "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs"
-      ]
-    },
     {
       "no": 2544,
       "kind": "summary",
@@ -2963,29 +2953,39 @@
         "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K",
         "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN"
       ]
+    },
+    {
+      "no": 2843,
+      "kind": "summary",
+      "at": "2026-12-25T08:07:23Z",
+      "pools": [
+        "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X",
+        "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K",
+        "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN"
+      ]
     }
   ],
   "summary_snapshot": {
     "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X": {
       "symbol": "IMAGINE",
       "label": "FEE PRINTER",
-      "fee_tvl": 6.439678305844747,
-      "excess": 0.09571820550176202,
-      "net": 94311.25559887872
+      "fee_tvl": 6.323405423389359,
+      "excess": 0.08724387945810586,
+      "net": 64548.71635458595
     },
     "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K": {
       "symbol": "Qavvi",
       "label": "FEE PRINTER",
-      "fee_tvl": 6.117761637490327,
-      "excess": 0.10906569135408262,
-      "net": 32036.345390137983
+      "fee_tvl": 6.03291165633629,
+      "excess": 0.10752476193755944,
+      "net": 42017.53213398537
     },
     "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": {
       "symbol": "SOLC",
       "label": "FEE PRINTER",
-      "fee_tvl": 3.699737890977483,
-      "excess": -0.0856483341060299,
-      "net": -30909.581568923542
+      "fee_tvl": 4.3576543169123205,
+      "excess": -0.010476666768979737,
+      "net": -31676.592645664932
     }
   }
 }
