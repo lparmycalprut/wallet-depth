@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 2927,
+    "next_no": 2928,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -78,24 +78,13 @@
       "3ryiundQ15cDf2WLDkcdTDnm29QLBP28Y2tfnQEAr5XR": 2395,
       "AAdZBNZpGmfeHe98QM4wAmhahZ4STFvcpwbmC42Aca33": 2471,
       "4ZWg3FrdWNQyR46yPdQ1oNavSC8jLNvj2rHD3BL6tbir": 2789,
-      "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": 2926,
-      "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X": 2926,
+      "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": 2927,
+      "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X": 2927,
       "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K": 2880,
-      "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": 2926
+      "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": 2927
     }
   },
   "alerts": [
-    {
-      "no": 2627,
-      "kind": "summary",
-      "at": "2026-12-23T01:52:22Z",
-      "pools": [
-        "4ZWg3FrdWNQyR46yPdQ1oNavSC8jLNvj2rHD3BL6tbir",
-        "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs",
-        "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F",
-        "EWhJZaM3t89x8d8wUJ5WrP1TMW8CBFJuySF837EBD5Wo"
-      ]
-    },
     {
       "no": 2628,
       "kind": "summary",
@@ -2924,29 +2913,39 @@
         "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X",
         "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN"
       ]
+    },
+    {
+      "no": 2927,
+      "kind": "summary",
+      "at": "2026-12-26T04:07:19Z",
+      "pools": [
+        "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X",
+        "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq",
+        "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN"
+      ]
     }
   ],
   "summary_snapshot": {
-    "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": {
-      "symbol": "Pilly",
-      "label": "FEE PRINTER",
-      "fee_tvl": 9.929720169482133,
-      "excess": 0.2132971231432803,
-      "net": -29156.69729377376
-    },
     "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X": {
       "symbol": "IMAGINE",
       "label": "FEE PRINTER",
-      "fee_tvl": 9.87422417515456,
-      "excess": 0.02430000073205596,
-      "net": -96695.74662832227
+      "fee_tvl": 10.044462306240506,
+      "excess": 0.02577241058960178,
+      "net": -86068.57691020216
+    },
+    "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": {
+      "symbol": "Pilly",
+      "label": "FEE PRINTER",
+      "fee_tvl": 9.87238862446296,
+      "excess": 0.21631450774672523,
+      "net": -32286.745726691093
     },
     "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": {
       "symbol": "SOLC",
       "label": "FEE PRINTER",
-      "fee_tvl": 6.0931382716863105,
-      "excess": 0.08285571126869717,
-      "net": -21204.550051488215
+      "fee_tvl": 6.128856455462317,
+      "excess": 0.08407466063713098,
+      "net": -23354.34814017173
     }
   }
 }
