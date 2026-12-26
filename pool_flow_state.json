@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 2949,
+    "next_no": 2950,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -78,23 +78,13 @@
       "3ryiundQ15cDf2WLDkcdTDnm29QLBP28Y2tfnQEAr5XR": 2395,
       "AAdZBNZpGmfeHe98QM4wAmhahZ4STFvcpwbmC42Aca33": 2471,
       "4ZWg3FrdWNQyR46yPdQ1oNavSC8jLNvj2rHD3BL6tbir": 2789,
-      "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": 2948,
+      "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": 2949,
       "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X": 2928,
       "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K": 2880,
-      "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": 2948
+      "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": 2949
     }
   },
   "alerts": [
-    {
-      "no": 2649,
-      "kind": "summary",
-      "at": "2026-12-23T07:07:19Z",
-      "pools": [
-        "4ZWg3FrdWNQyR46yPdQ1oNavSC8jLNvj2rHD3BL6tbir",
-        "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs",
-        "7BxXNkt9ok994ADcLpwdHDPMaCB5QHNcbaK84DDPQz8F"
-      ]
-    },
     {
       "no": 2650,
       "kind": "summary",
@@ -2895,22 +2885,31 @@
         "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq",
         "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN"
       ]
+    },
+    {
+      "no": 2949,
+      "kind": "summary",
+      "at": "2026-12-26T09:22:21Z",
+      "pools": [
+        "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq",
+        "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN"
+      ]
     }
   ],
   "summary_snapshot": {
     "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": {
       "symbol": "Pilly",
       "label": "FEE PRINTER",
-      "fee_tvl": 10.54114101906502,
-      "excess": 0.1589858428155435,
-      "net": -19477.54822563147
+      "fee_tvl": 10.73106262302734,
+      "excess": 0.15878234195694452,
+      "net": -30890.802615102613
     },
     "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": {
       "symbol": "SOLC",
       "label": "FEE PRINTER",
-      "fee_tvl": 4.668198570556969,
-      "excess": -0.026768573380972827,
-      "net": -26936.687807171373
+      "fee_tvl": 4.504086753340529,
+      "excess": -0.025655635078033034,
+      "net": -26719.54725287959
     }
   }
 }
