@@ -228,6 +228,12 @@ if __name__ == "__main__":
 
 
 class ShortReasonTest(unittest.TestCase):
+    def setUp(self):
+        # syarat 12 jam sedang dimatikan (2026-12-29); kelas ini menguji syarat itu, jadi dinyalakan lagi
+        patcher = mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def _res(self, short_rows, ftvl=5.0):
         return pf.scan_pools(listing=([_fp_row(X, "XRAY", ftvl=ftvl)], [], False),
                              listing_short=(short_rows, [], False))

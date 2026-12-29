@@ -45,6 +45,9 @@ FLOW_SERVER_MIN_FEE_TVL = FLOW_MIN_FEE_TVL  # filter server fee_tvl_ratio (sama 
 FLOW_SHORT_TIMEFRAME = "12h"  # listing kedua: syarat tambahan FEE PRINTER (permintaan user)
 FLOW_SHORT_MIN_FEE_TVL = 1.5  # % — fee/TVL 12 jam minimal (inklusif), syarat tambahan FEE PRINTER
 FLOW_SHORT_SERVER_MIN_FEE_TVL = FLOW_SHORT_MIN_FEE_TVL  # filter server fee_tvl_ratio listing 12 jam
+# Saklar syarat 12 jam (permintaan user, 2026-12-29): False = FEE PRINTER hanya cek 24 jam, sementara.
+# Kolom 12 jam di tabel tetap tampil sebagai data. Ubah ke True untuk mengaktifkan lagi.
+FLOW_SHORT_RULE_ENABLED = False
 FLOW_SERVER_MIN_FEE_PCT = 0.5  # fee tier pool (%)
 FLOW_POOL_MIN_AGE_HOURS = 24  # pool_created_at ≤ sekarang − 24 jam
 
@@ -482,11 +485,12 @@ def fee_tvl_desc_key(item: dict):
 
 
 def fee_printer_rows(passing: list) -> list:
-    """Pool FEE PRINTER: lolos ``fee_printer_ok`` (24 jam) dan ``short_fee_printer_ok`` (12 jam), urut Fee/TVL 24 jam terbesar dulu.
+    """Pool FEE PRINTER: lolos ``fee_printer_ok`` (24 jam) dan, bila ``FLOW_SHORT_RULE_ENABLED``, ``short_fee_printer_ok`` (12 jam). Urut Fee/TVL 24 jam terbesar dulu.
 
     Seri: urutan listing (sort stabil).
     """
-    rows = [item for item in passing if fee_printer_ok(item) and short_fee_printer_ok(item)]
+    rows = [item for item in passing
+            if fee_printer_ok(item) and (not FLOW_SHORT_RULE_ENABLED or short_fee_printer_ok(item))]
     return sorted(rows, key=fee_tvl_desc_key)
 
 
