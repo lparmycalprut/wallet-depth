@@ -230,7 +230,7 @@ class SummaryTableColumnsTest(unittest.TestCase):
         rows = pf.summary_rows(_scan_result())
         html = ui._summary_table_html(rows)
         header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
-        for title in ("Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit"):
+        for title in ("Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit", "Peringatan keamanan"):
             self.assertIn(title, header)
         self.assertNotIn("Fee/active TVL ÷ volatility", header)
         self.assertIn("Fee/TVL", header)
@@ -264,9 +264,7 @@ class SummaryWarningTest(unittest.TestCase):
         self.assertIn("top holders 25,00%", html)
         clean = pf.evaluate_pool(_fp("L" * 44, fa=8.0, vol=2.0, symbol="LEAN"))
         clean["warnings"] = []
-        # Kolom peringatan kosong di semua baris: kolom tidak ditampilkan (permintaan user, 2026-12-29).
-        clean_html = ui._summary_table_html([(clean, pf.SUMMARY_LABEL)])
-        self.assertNotIn("Peringatan keamanan", clean_html)
+        self.assertIn(">—</td>", ui._summary_table_html([(clean, pf.SUMMARY_LABEL)]))
 
 
 class SummarySelisihTest(unittest.TestCase):

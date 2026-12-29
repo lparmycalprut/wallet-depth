@@ -67,7 +67,9 @@ Scan Best Pool (2026-11-11, explicit user request; the main card heading was ren
 
 Best Pool must retain every table column and every header on mobile. Use compact fixed-width columns and horizontal scrolling. Do not reintroduce card conversion, column hiding, or a separate reduced mobile schema.
 
-**Exception (user request, 2026-12-29):** a column whose cell is empty (no text, or only `—`) in every row of a table is not shown (`pool_flow_ui._drop_empty_columns`, applied in `_table_html`). The Token column always stays. A column with at least one value stays. The 12 jam columns (`Fee/TVL 12 jam`, `Selisih fee/vol 12 jam`) are shown only when `pf.FLOW_SHORT_RULE_ENABLED` is on (switched off 2026-12-24, user request).
+The 12 jam columns (`Fee/TVL 12 jam`, `Selisih fee/vol 12 jam`) are shown only when `pf.FLOW_SHORT_RULE_ENABLED` is on (switched off 2026-12-24, user request; 2026-12-29 fix).
+
+**Missing-data safety filter** (user request, 2026-12-29): a pool whose required server data is empty is not shown in any table or alert. It fails with the reason `data kosong dari server: …`. It stays in `results` for the scan log. Required fields: `REQUIRED_DATA_LABELS` in `pool_flow.py` (symbol, TVL, fee tier, fee/TVL, net deposit, avg volume, avg fee, fee 24 jam, volume 24 jam). Optional fields (security warnings) do not block. Columns are never hidden for this reason.
 
 The marker `.bp-cols-next` is emitted before the header and each data row. `dashboard_components.render_styles()` targets the following Streamlit horizontal block.
 

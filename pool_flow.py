@@ -292,6 +292,39 @@ def security_checks(row: dict) -> tuple[list[str], list[str]]:
     return blocks, warns
 
 
+# Data yang wajib ada agar pool bisa ditampilkan (permintaan user, 2026-12-29): bila server tidak mengirimnya,
+# pool tidak ditampilkan (gugur sebagai pengaman), bukan ditampilkan dengan kolom kosong.
+REQUIRED_DATA_LABELS = (
+    ("symbol", "symbol token"),
+    ("tvl", "TVL"),
+    ("fee_tier", "tarif fee"),
+    ("fee_tvl", "fee/TVL"),
+    ("net_deposits", "net deposit"),
+    ("avg_volume", "avg volume"),
+    ("avg_fee", "avg fee"),
+    ("fee_24h", "fee 24 jam"),
+    ("volume_24h", "volume 24 jam"),
+)
+
+
+def missing_required_data(item: dict) -> list:
+    """Label data wajib yang kosong pada satu pool (``[]`` bila lengkap)."""
+    activity = item.get("activity") or {}
+    missing = []
+    for key, label in REQUIRED_DATA_LABELS:
+        if key == "symbol":
+            empty = item.get("symbol") in (None, "", "?")
+        elif key == "fee_24h":
+            empty = activity.get("fee") is None
+        elif key == "volume_24h":
+            empty = activity.get("volume") is None
+        else:
+            empty = item.get(key) is None
+        if empty:
+            missing.append(label)
+    return missing
+
+
 def evaluate_pool(row: dict) -> dict:
     """Ambil field tampilan satu baris pool dan terapkan cek keamanan.
 
@@ -311,7 +344,7 @@ def evaluate_pool(row: dict) -> dict:
     security_blocks, security_warnings = security_checks(row)
     reasons.extend(f"keamanan: {text}" for text in security_blocks)
 
-    return {
+    item = {
         "pool": pool,
         "mint": mint,
         "symbol": symbol,
@@ -335,6 +368,12 @@ def evaluate_pool(row: dict) -> dict:
         "warnings": security_warnings,
         "activity": pool_activity(row),
     }
+    missing = missing_required_data(item)
+    if missing:
+        reasons.append("data kosong dari server: " + ", ".join(missing))
+    item["reasons"] = reasons
+    item["passes"] = not reasons
+    return item
 
 
 # ---------------------------------------------------------------------------

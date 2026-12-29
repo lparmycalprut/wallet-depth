@@ -11,7 +11,6 @@ yang disembunyikan).
 from __future__ import annotations
 
 import html as _html
-import re as _re
 
 import pool_flow as pf
 import pool_flow_history as pfh
@@ -77,6 +76,7 @@ def _render_scan_result(result: dict) -> None:
     st.caption("Geser tabel ke kanan untuk melihat semua kolom. Keamanan: pool dengan mint/freeze "
                "authority aktif atau top holders > 30 % dibuang; peringatan muncul bila top holders "
                "> 15 %, dev > 5 %, atau LP keluar lebih besar dari masuk saat TVL < $50K. "
+               "Pool yang data wajibnya kosong dari server tidak ditampilkan. "
                "Baris kuning = pool teratas (avg volume/menit ÷ TVL terbesar).")
     rows = pf.fee_printer_rows(passing)
     top = pf.most_crowded(result)
@@ -239,36 +239,14 @@ def _render_pool_table(rows: list, empty_text: str, top_pool: str | None = None,
               height="content", width="stretch")
 
 
-_EMPTY_CELL_TEXT = ("", "—")
-
-
-def _is_empty_cell(cell: str) -> bool:
-    """Sel kosong: tanpa teks, atau hanya ``—`` (nilai tidak ada)."""
-    text = _re.sub(r"<[^>]+>", "", cell).replace("&nbsp;", " ").strip()
-    return text in _EMPTY_CELL_TEXT
-
-
-def _drop_empty_columns(headers: list, body: list, align: list) -> tuple:
-    """Buang kolom yang kosong di semua baris (permintaan user, 2026-12-29). Kolom Token (indeks 0) selalu ada."""
-    keep = [0] + [i for i in range(1, len(headers))
-                  if any(not _is_empty_cell(cells[i]) for cells, _ in body)]
-    headers = [headers[i] for i in keep]
-    align = [align[i] for i in keep]
-    body = [([cells[i] for i in keep], is_top) for cells, is_top in body]
-    return headers, body, align
-
-
 def _table_html(headers: list, body: list, accent: str, *, align: list | None = None,
                 readable: bool = False) -> str:
     """Pembungkus tabel HTML. ``body`` = [(sel-sel teks HTML, baris_teratas)].
 
     ``readable`` (tabel SLOW, permintaan user 2026-11-23): judul boleh turun baris, angka rata
     kanan dengan digit sejajar, kolom Token menempel saat digeser, dan baris belang.
-    Kolom yang kosong di semua baris tidak ditampilkan (permintaan user, 2026-12-29).
     """
     align = align or ["left"] * len(headers)
-    if body:
-        headers, body, align = _drop_empty_columns(headers, body, align)
     if readable:
         head_bg, zebra_bg = "#f1f5f9", "#f8fafc"
         th_base = ("padding:8px 10px;font-weight:600;vertical-align:bottom;white-space:normal;"
