@@ -16,7 +16,7 @@ from tests.test_pool_flow import _fp, mirror_short  # noqa: E402
 
 FEE_A = _fp("A" * 44, fa=8.0, vol=2.0, net=25_000.0, symbol="ALPHA", mint="A" * 44)  # selisih 0,00
 FEE_B = _fp("B" * 44, fa=6.0, vol=3.0, net=10_000.0, symbol="BETA", mint="B" * 44)   # selisih 0,00
-# Selisih +0,50 (di atas 0,25) dan net negatif: tidak masuk FEE PRINTER, dan RINGKASAN menyembunyikannya.
+# Selisih +0,50 (di atas 0,1) dan net negatif: tidak masuk FEE PRINTER, dan RINGKASAN menyembunyikannya.
 OUT_OF_RULE = _fp("O" * 44, fa=5.0, vol=6.0, net=-50_000.0, symbol="OUTX", mint="O" * 44)
 OUT_OF_RULE["fee"] = OUT_OF_RULE["volume"] * 2.5 / 100.0
 LISTING = [FEE_A, FEE_B, OUT_OF_RULE]
@@ -137,7 +137,7 @@ class AppMainTest(unittest.TestCase):
         self.assertNotIn("12H", captions)
         markdown = " ".join(str(m.value) for m in at.markdown)
         self.assertIn("fee/TVL ≥ 3 %", markdown)
-        self.assertIn("fee/volume − tarif dasar −0,25 s/d +0,25", markdown)
+        self.assertIn("fee/volume − tarif dasar −0,1 s/d +0,1", markdown)
         self.assertNotIn("net deposit tidak negatif", markdown)
 
     def test_judul_selisih_besar_terpisah_setelah_ringkasan(self):

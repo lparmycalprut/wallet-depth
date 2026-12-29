@@ -37,7 +37,7 @@ def _filter_caption() -> str:
             "market cap ≥ $20.000 · holders ≥ 1.500 · TVL ≥ $30.000 · active TVL ≥ $10.000 · "
             "fee/TVL ≥ 3 · fee ≥ 0.5% · pool dibuat ≥ 24 jam lalu · "
             "tanpa konsentrasi/kepemilikan tunggal tinggi · "
-            "FEE PRINTER: fee/TVL 24 jam ≥ 3 % dan 12 jam ≥ 1,5 % · fee/volume − tarif dasar −0,25 s/d +0,25 "
+            "FEE PRINTER: fee/TVL 24 jam ≥ 3 % dan 12 jam ≥ 1,5 % · fee/volume − tarif dasar −0,1 s/d +0,1 "
             "(24 jam dan 12 jam).")
 
 
@@ -69,7 +69,7 @@ def _render_scan_result(result: dict) -> None:
     with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=False):
         st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
         st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ 3 % (24 jam) dan ≥ 1,5 % (12 jam) · "
-                    f"fee/volume − tarif dasar −0,25 s/d +0,25 (24 jam dan 12 jam) · "
+                    f"fee/volume − tarif dasar −0,1 s/d +0,1 (24 jam dan 12 jam) · "
                     f"urut Fee/TVL terbesar dulu*")
         _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
                            accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
@@ -114,7 +114,7 @@ def _render_summary(result: dict) -> None:
 
     entries = pf.summary_table_rows(result)
     st.markdown("**:green[RINGKASAN]**")
-    st.caption("Pool FEE PRINTER (fee/TVL ≥ 3 % 24 jam dan ≥ 1,5 % 12 jam, fee/volume − tarif dasar −0,25 s/d +0,25 "
+    st.caption("Pool FEE PRINTER (fee/TVL ≥ 3 % 24 jam dan ≥ 1,5 % 12 jam, fee/volume − tarif dasar −0,1 s/d +0,1 "
                "24 jam dan 12 jam). Satu baris per pool.")
     if not entries:
         st.info("Belum ada pool yang memenuhi kriteria ringkasan.")
@@ -153,11 +153,11 @@ def _render_excess(result: dict) -> None:
 
     entries = pf.excess_rows(result)
     st.markdown("**:red[SELISIH BESAR]**")
-    st.caption("Pool dengan fee/volume − tarif dasar di atas +0,25 (hanya selisih positif). Tabel terpisah: "
+    st.caption("Pool dengan fee/volume − tarif dasar di atas +0,1 (hanya selisih positif). Tabel terpisah: "
                "tidak masuk RINGKASAN maupun alert Telegram. Pool yang kena blokir keamanan tidak ditampilkan. "
                "Urut selisih terbesar dulu.")
     if not entries:
-        st.info("Tidak ada pool dengan selisih di atas +0,25 setelah fungsi keamanan.")
+        st.info("Tidak ada pool dengan selisih di atas +0,1 setelah fungsi keamanan.")
         return
     document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
                 f"<style>{_COPY_CSS}</style></head><body>"

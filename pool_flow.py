@@ -4,8 +4,8 @@
 FEE PRINTER (permintaan user, 2026-11-24):
 - Listing Meteora pool-discovery, timeframe 24h, kategori top, dengan filter server
   (``flow_server_filter``, curl user) dan dua batas waktu yang dihitung ulang tiap scan.
-- Syarat lokal (sejak 2026-12-13): fee/TVL 24H ≥ 3 % dan fee/volume − tarif dasar antara −0,25 dan +0,25 poin persentase (inklusif).
-  Net deposit hanya data, bukan filter. RINGKASAN hanya memuat FEE PRINTER. SELISIH BESAR (di luar ±0,25) ada di tabel terpisah di halaman.
+- Syarat lokal (sejak 2026-12-24): fee/TVL 24H ≥ 3 % dan fee/volume − tarif dasar antara −0,1 dan +0,1 poin persentase (inklusif).
+  Net deposit hanya data, bukan filter. RINGKASAN hanya memuat FEE PRINTER. SELISIH BESAR (di luar ±0,1) ada di tabel terpisah di halaman.
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
 - Urutan: Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
 - Alert Telegram (tiap 15 menit): RINGKASAN, atau heartbeat bila tidak ada pool.
@@ -32,8 +32,8 @@ FLOW_TIMEFRAME = "24h"  # listing 24 jam (curl user, 2026-11-24)
 FLOW_CATEGORY = "top"  # kategori top (curl user, 2026-11-24)
 
 # FEE PRINTER (permintaan user, 2026-11-24; sejak 2026-11-30 hanya fee/volume). Syarat lokal, di luar filter server:
-FLOW_MAX_FEE_VOLUME_EXCESS = 0.25  # poin persentase — fee/volume − tarif dasar maksimal (inklusif)
-FLOW_MIN_FEE_VOLUME_EXCESS = -0.25  # poin persentase — fee/volume − tarif dasar minimal (inklusif); band ±0,25 (permintaan user, 2026-12-13)
+FLOW_MAX_FEE_VOLUME_EXCESS = 0.1  # poin persentase — fee/volume − tarif dasar maksimal (inklusif)
+FLOW_MIN_FEE_VOLUME_EXCESS = -0.1  # poin persentase — fee/volume − tarif dasar minimal (inklusif); band ±0,1 (permintaan user, 2026-12-24)
 
 # Filter server (curl user, 2026-11-24). Dua batas waktu dihitung ulang tiap scan (lihat flow_server_filter).
 FLOW_SERVER_MIN_MARKET_CAP = 20_000  # USD, market cap token base
@@ -56,7 +56,7 @@ FLOW_SEC_LP_OUTFLOW_TVL_MAX = 50_000.0  # USD: peringatan LP keluar hanya bila T
 
 # RINGKASAN: label asal, sama dengan judul tabel di halaman.
 SUMMARY_LABEL = "FEE PRINTER"
-EXCESS_LABEL = "SELISIH BESAR"  # tabel terpisah di halaman: fee/volume − tarif dasar di luar ±0,25 (permintaan user, 2026-12-13)
+EXCESS_LABEL = "SELISIH BESAR"  # tabel terpisah di halaman: fee/volume − tarif dasar di luar ±0,1 (permintaan user, 2026-12-24)
 FLOW_MAX_PAGES = 100             # batas keamanan: 100 × 50 = 5.000 pool (cursor after_key)
 FLOW_PAGE_SIZE = 50
 FLOW_ALERT_CAP = 300             # riwayat alert yang disimpan
@@ -422,14 +422,15 @@ def fee_volume_excess(item: dict):
     base = item.get("fee_tier")
     if ratio is None or base is None:
         return None
-    return ratio - base
+    # dibulatkan agar batas inklusif (±0,1) tidak meleset karena galat floating point
+    return round(ratio - base, 9)
 
 
 def fee_printer_ok(item: dict) -> bool:
     """Syarat FEE PRINTER (permintaan user, 2026-12-12), inklusif:
 
     - fee/TVL 24H ≥ 3 % (data kosong berarti gugur),
-    - fee/volume − tarif dasar antara −0,25 dan +0,25 poin persentase, inklusif (data fee/volume kurang berarti gugur).
+    - fee/volume − tarif dasar antara −0,1 dan +0,1 poin persentase, inklusif (data fee/volume kurang berarti gugur).
     Net deposit tidak lagi menjadi syarat (hanya ditampilkan). Keamanan dicek di ``evaluate_pool`` (``passing``).
     """
     fee_tvl = item.get("fee_tvl")
@@ -464,7 +465,7 @@ def short_fee_printer_ok(item: dict) -> bool:
     """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user), inklusif:
 
     - fee/TVL 12 jam ≥ 1,5 % (data kosong berarti gugur),
-    - fee/volume − tarif dasar 12 jam antara −0,25 dan +0,25 poin persentase.
+    - fee/volume − tarif dasar 12 jam antara −0,1 dan +0,1 poin persentase.
     Pool yang tidak ada di listing 12 jam gugur.
     """
     fee_tvl = short_fee_tvl(item)
@@ -503,7 +504,7 @@ def summary_table_rows(result: dict) -> list:
 
 
 def excess_rows(result: dict) -> list:
-    """Tabel SELISIH BESAR di halaman: pool dengan fee/volume − tarif dasar di atas +0,25 (hanya positif).
+    """Tabel SELISIH BESAR di halaman: pool dengan fee/volume − tarif dasar di atas +0,1 (hanya positif).
 
     Fungsi keamanan berlaku (permintaan user, 2026-12-13): hanya pool ``passing`` (tanpa blokir mint/freeze
     aktif atau top holders > 30 %). Fee/TVL dan net deposit tidak dipakai di tabel ini.
