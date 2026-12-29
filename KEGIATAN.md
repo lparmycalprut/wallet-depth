@@ -1,5 +1,12 @@
 # Kegiatan
 
+## Pengaman data kosong dari server (2026-12-29, permintaan user)
+
+- Kalau data wajib pool tidak bisa diambil dari server (kolom kosong), pool itu tidak ditampilkan. Berlaku untuk RINGKASAN, FEE PRINTER, SELISIH BESAR, dan alert. Alasannya tercatat sebagai `data kosong dari server: …`.
+- Data wajib: `REQUIRED_DATA_LABELS` di `pool_flow.py`. Isinya symbol, TVL, tarif fee, fee/TVL, net deposit, avg volume, avg fee, fee 24 jam, dan volume 24 jam. Peringatan keamanan tidak wajib.
+- Kolom tabel tidak disembunyikan. Permintaan awal ternyata untuk baris, bukan kolom. Perubahan kolom sudah dibatalkan.
+- Kolom 12 jam (`Fee/TVL 12 jam`, `Selisih fee/vol 12 jam`) mengikuti saklar `FLOW_SHORT_RULE_ENABLED`. Sebelumnya tampil walau saklar mati, padahal permintaan 2026-12-24 meminta kolomnya dihapus sementara.
+
 ## Scan ALL: catatan setiap scan manual (pool_flow_scan_log.jsonl)
 
 Permintaan user (2026-12-29): scan manual juga dicatat, supaya kejadian masuk atau keluar bisa dicek ulang.

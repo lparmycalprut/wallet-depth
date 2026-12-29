@@ -55,6 +55,7 @@ def _row(pool, symbol, *, fee=2.0, tvl=50_000.0, active_tvl=20_000.0, holders=2_
             "active_positions": active, "volatility": vol, "fee_active_tvl_ratio": fa,
             "net_deposits": net,
             "volume": volume, "fee": volume * fee / 100.0, "avg_volume": volume / 720.0,
+            "avg_fee": volume * fee / 100.0 / 720.0,
             "swap_count": swaps, "unique_traders": traders,
             "fee_tvl_ratio": ftvl}
 
