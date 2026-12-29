@@ -58,6 +58,8 @@ def _exit_reason(item: dict | None) -> str:
         return "fee/volume kosong"
     if not pf.FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= pf.FLOW_MAX_FEE_VOLUME_EXCESS:
         return f"selisih fee/volume − tarif di luar ±{pf.FLOW_MAX_FEE_VOLUME_EXCESS:g}".replace(".", ",")
+    if not pf.FLOW_SHORT_RULE_ENABLED:  # syarat 12 jam sedang dimatikan (permintaan user, 2026-12-29)
+        return REASON_FALLBACK
     short = item.get("short")
     if short is None:
         return f"tidak ada di listing 12 jam (kemungkinan Fee/TVL 12 jam di bawah {_SHORT_MIN_TEXT} %)"

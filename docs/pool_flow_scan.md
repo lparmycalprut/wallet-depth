@@ -75,7 +75,7 @@ Setiap elemen `data` adalah satu pool. Field yang dipakai:
    `total_withdraws` > `total_deposits`. Field kosong tidak dihitung sebagai masalah.
 4. **Syarat FEE PRINTER** (`fee_printer_ok`), sejak 2026-12-12, inklusif:
    - `fee_tvl_ratio` (Fee/TVL 24H) ≥ 3 % (`FLOW_MIN_FEE_TVL`). Data kosong berarti gugur.
-   - **Syarat 12H** (`short_fee_printer_ok`, permintaan user): `fee_tvl_ratio` (Fee/TVL 12H) ≥ 1,5 % (`FLOW_SHORT_MIN_FEE_TVL`), dan fee/volume − tarif dasar 12H di antara −0,1 dan +0,1 (inklusif). Pool tanpa baris di listing 12H gugur. Kedua syarat (24H dan 12H) harus lolos.
+   - **Syarat 12H** (sementara dimatikan sejak 2026-12-29, `FLOW_SHORT_RULE_ENABLED = False`: FEE PRINTER hanya cek 24H; kolom 12H tetap tampil sebagai data) (`short_fee_printer_ok`, permintaan user): `fee_tvl_ratio` (Fee/TVL 12H) ≥ 1,5 % (`FLOW_SHORT_MIN_FEE_TVL`), dan fee/volume − tarif dasar 12H di antara −0,1 dan +0,1 (inklusif). Pool tanpa baris di listing 12H gugur. Kedua syarat (24H dan 12H) harus lolos.
    - `fee/volume − tarif dasar` di antara −0,1 dan +0,1 poin persentase, inklusif (`fee_volume_excess`, `FLOW_MIN_FEE_VOLUME_EXCESS` / `FLOW_MAX_FEE_VOLUME_EXCESS`; sejak 2026-12-24 ±0,1, sebelumnya ±0,25 sejak 2026-12-13 dan hanya batas atas sebelumnya). Data fee atau volume kosong berarti gugur.
    - Net deposit **bukan** syarat (hanya data, permintaan user 2026-12-12). Volatility dan fee/active TVL sudah dihapus dari syarat (2026-11-30).
 5. **Urutan** (`fee_printer_rows`): **Fee/TVL terbesar dulu** (permintaan user, 2026-11-30). Fee/TVL kosong di bawah. Seri mengikuti urutan listing (sort stabil).

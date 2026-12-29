@@ -832,6 +832,12 @@ SHORT_POOL = "H" * 44
 
 
 class FeePrinter12hTest(unittest.TestCase):
+    def setUp(self):
+        # syarat 12 jam sedang dimatikan (2026-12-29); kelas ini menguji syarat itu, jadi dinyalakan lagi
+        patcher = mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user): fee/TVL 12 jam ≥ 1,5 % dan
     selisih fee/volume 12 jam dalam ±0,1 (inklusif). Syarat 24 jam tetap berlaku."""
 
@@ -865,6 +871,13 @@ class FeePrinter12hTest(unittest.TestCase):
 
     def test_selisih_12j_di_bawah_minus_0_1_gugur(self):
         self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.11))))
+
+    def test_saklar_12j_mati_selisih_12j_di_luar_band_tetap_fee_printer(self):
+        # 2026-12-29: syarat 12 jam dimatikan sementara (permintaan user). FEE PRINTER hanya cek 24 jam.
+        item = self._item(self._short_row(excess=0.5, ftvl=0.5))
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False):
+            self.assertEqual(len(pf.fee_printer_rows([item])), 1)
+        self.assertEqual(pf.fee_printer_rows([item]), [])
 
     def test_pool_tanpa_data_12j_gugur(self):
         self.assertEqual(pf.fee_printer_rows([self._item(None)]), [])

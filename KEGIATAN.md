@@ -1,5 +1,17 @@
 # Kegiatan
 
+## FEE PRINTER: syarat 12 jam dimatikan sementara, cek 24 jam saja
+
+Permintaan user (2026-12-29): pengecekan FEE PRINTER 24 jam saja, syarat 12 jam dihapus sementara.
+
+- Alasan: SOLC-SOL lolos 24 jam (Fee/TVL 5,67 %, selisih +0,033) tetapi selisih 12 jam +0,126 di luar ±0,1, jadi tidak tampil di FEE PRINTER maupun SELISIH BESAR (SELISIH BESAR hanya memakai selisih 24 jam).
+- `pool_flow.py`: saklar `FLOW_SHORT_RULE_ENABLED = False`. `fee_printer_rows` hanya memakai `fee_printer_ok` (24 jam) saat saklar mati.
+- `pool_flow_history.py`: alasan keluar tidak mengecek 12 jam saat saklar mati.
+- `pool_flow_ui.py`: caption FEE PRINTER dan RINGKASAN menyebut 24 jam saja saat saklar mati. Kolom detail 12 jam tetap tampil sebagai data.
+- Untuk mengaktifkan lagi: ubah `FLOW_SHORT_RULE_ENABLED = True`.
+- Tes: kelas 12 jam (`FeePrinter12hTest`, `ShortReasonTest`) menyalakan saklar saat setup. Ditambah tes saklar mati (`test_saklar_12j_mati_selisih_12j_di_luar_band_tetap_fee_printer`).
+- Pytest penuh 772 lolos. pyflakes bersih.
+
 ## FEE PRINTER dan RINGKASAN: band selisih dipersempit ke ±0,1; sisanya masuk SELISIH BESAR
 
 Permintaan user: band selisih fee/volume − tarif dasar untuk FEE PRINTER dan RINGKASAN menjadi −0,1 % sampai +0,1 %. Pool yang tidak masuk band itu masuk SELISIH BESAR.
