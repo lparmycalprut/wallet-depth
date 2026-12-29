@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
 import pool_flow as pf  # noqa: E402
+import pool_flow_scan_log as pfl  # noqa: E402
 from tests.test_pool_flow import _fp, mirror_short  # noqa: E402
 
 FEE_A = _fp("A" * 44, fa=8.0, vol=2.0, net=25_000.0, symbol="ALPHA", mint="A" * 44)  # selisih 0,00
@@ -82,6 +83,8 @@ class AppMainTest(unittest.TestCase):
         self.state_path = Path(self._tmp.name) / "pool_flow_state.json"
         self._patches = [
             mock.patch.object(pf, "STATE_PATH", self.state_path),
+            # tombol SCAN ALL di tes jangan menulis catatan ke berkas asli (pool_flow_scan_log.jsonl)
+            mock.patch.object(pfl, "SCAN_LOG_PATH", Path(self._tmp.name) / "pool_flow_scan_log.jsonl"),
             mock.patch.object(pf, "fetch_listing",
                               side_effect=lambda *a, **k: (LISTING, [], False)),
         ]
