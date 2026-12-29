@@ -407,6 +407,85 @@ def manual_scan() -> dict:
     return result
 
 
+SCAN_LOG_HEADERS = ["Waktu (UTC)", "Timeframe", "Baris listing", "Pool dievaluasi", "FEE PRINTER",
+                    "Halaman listing gagal", "Terpotong"]
+SCAN_LOG_POOL_HEADERS = ["Token / pool", "Fee/TVL 24 jam", "Selisih fee/volume − tarif", "TVL", "Holders",
+                         "Net deposit", "Lolos keamanan", "Syarat 24 jam", "FEE PRINTER", "Alasan gugur"]
+SCAN_LOG_BLUE = "rgba(59,130,246,.85)"
+
+
+def _yes_no(flag) -> str:
+    return "ya" if flag else "tidak"
+
+
+def _scan_log_table_html(entries: list, selected: int) -> str:
+    """Tabel catatan scan manual: satu baris per scan, terbaru dulu. Baris terpilih ditebalkan."""
+    body = []
+    for index, entry in enumerate(entries):
+        fee_printer = [str(s) for s in (entry.get("fee_printer") or []) if s]
+        cells = [
+            _html.escape(str(entry.get("at") or "—")),
+            _html.escape(str(entry.get("timeframe") or "—")),
+            _html.escape(str(entry.get("listing_rows") if entry.get("listing_rows") is not None else "—")),
+            _html.escape(str(entry.get("candidates") if entry.get("candidates") is not None else "—")),
+            _html.escape(", ".join(fee_printer) if fee_printer else "tidak ada"),
+            _html.escape(str(entry.get("listing_errors") or 0)),
+            _html.escape(_yes_no(entry.get("truncated"))),
+        ]
+        body.append((cells, index == selected))
+    return _table_html(SCAN_LOG_HEADERS, body, SCAN_LOG_BLUE)
+
+
+def _scan_log_pool_table_html(entry: dict) -> str:
+    """Nilai tiap pool pada satu scan manual, dengan alasan gugur bila ada."""
+    body = []
+    for pool in entry.get("pools") or []:
+        reasons = [str(r) for r in (pool.get("reasons") or []) if r]
+        cells = [
+            _html.escape(f"{pool.get('symbol') or '—'} · {pool.get('pool') or ''}"),
+            _html.escape(pf.fmt_pct2(pool.get("fee_tvl"))),
+            _html.escape(pf.fmt_pct2(pool.get("excess"))),
+            _html.escape(pf.fmt_usd(pool.get("tvl"))),
+            _html.escape(pf.fmt_int(pool.get("holders"))),
+            _html.escape(pf.fmt_usd(pool.get("net_deposits"))),
+            _html.escape(_yes_no(pool.get("passes"))),
+            _html.escape(_yes_no(pool.get("rule_24h"))),
+            _html.escape(_yes_no(pool.get("fee_printer"))),
+            _html.escape("; ".join(reasons) if reasons else "—"),
+        ]
+        body.append((cells, bool(pool.get("fee_printer"))))
+    return _table_html(SCAN_LOG_POOL_HEADERS, body, SCAN_LOG_BLUE)
+
+
+def _render_manual_log() -> None:
+    """RIWAYAT SCAN MANUAL: catatan tombol SCAN ALL (pool_flow_scan_log.jsonl). Tabel terpisah dari RINGKASAN."""
+    import streamlit as st
+
+    entries = pfl.read_scan_log(limit=50)
+    st.markdown("**:blue[RIWAYAT SCAN MANUAL]**")
+    st.caption("Setiap tekan SCAN ALL dicatat di pool_flow_scan_log.jsonl (50 scan terakhir, terbaru dulu). "
+               "Tabel ini hanya catatan; tidak mengubah RINGKASAN dan tidak dikirim ke Telegram.")
+    if not entries:
+        st.info("Belum ada scan manual yang tercatat.")
+        return
+    document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
+                f"<style>{_COPY_CSS}</style></head><body>"
+                f"{_scan_log_table_html(entries, selected=0)}</body></html>")
+    st.iframe(document, height="content", width="stretch")
+    labels = [f"{e.get('at') or '—'} · {len(e.get('fee_printer') or [])} FEE PRINTER" for e in entries]
+    index = st.selectbox("Pilih scan untuk melihat nilai tiap pool", range(len(entries)),
+                         format_func=lambda i: labels[i], key="pool_flow_log_pick")
+    chosen = entries[index]
+    if not chosen.get("pools"):
+        st.info("Scan ini tidak memuat pool.")
+        return
+    st.caption("Baris biru = FEE PRINTER pada scan ini. Alasan gugur memakai aturan yang berlaku saat scan dijalankan.")
+    document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
+                f"<style>{_COPY_CSS}</style></head><body>"
+                f"{_scan_log_pool_table_html(chosen)}</body></html>")
+    st.iframe(document, height="content", width="stretch")
+
+
 def render_pool_flow_page() -> None:
     import streamlit as st
 
@@ -425,3 +504,4 @@ def render_pool_flow_page() -> None:
             _render_excess(result)
             _render_scan_result(result)
     _render_history()
+    _render_manual_log()
