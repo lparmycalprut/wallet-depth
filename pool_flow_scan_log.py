@@ -59,6 +59,29 @@ def scan_log_entry(result: dict, *, source: str) -> dict:
     }
 
 
+def read_scan_log(path: Path | None = None, limit: int = 50) -> list:
+    """``limit`` catatan scan terakhir, terbaru dulu. Baris rusak dilewati; berkas belum ada -> daftar kosong."""
+    path = Path(path) if path is not None else SCAN_LOG_PATH
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    entries = []
+    for line in reversed(lines):
+        if len(entries) >= limit:
+            break
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict):
+            entries.append(entry)
+    return entries
+
+
 def append_scan_log(result: dict, *, source: str, path: Path | None = None) -> bool:
     """Tambahkan catatan scan ke berkas. ``False`` bila berkas gagal ditulis (scan tetap berjalan)."""
     path = Path(path) if path is not None else SCAN_LOG_PATH

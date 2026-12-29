@@ -80,3 +80,33 @@ class ManualScanTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReadScanLogTest(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.path = Path(self._tmp.name) / "pool_flow_scan_log.jsonl"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_berkas_belum_ada_daftar_kosong(self):
+        self.assertEqual(pfl.read_scan_log(self.path), [])
+
+    def test_terbaru_dulu_dan_baris_rusak_dilewati(self):
+        self.path.write_text('{"at": "1"}\nbukan json\n\n{"at": "2"}\n', encoding="utf-8")
+        self.assertEqual([e["at"] for e in pfl.read_scan_log(self.path)], ["2", "1"])
+
+    def test_batas_jumlah(self):
+        self.path.write_text("".join(json.dumps({"at": str(i)}) + "\n" for i in range(10)), encoding="utf-8")
+        entries = pfl.read_scan_log(self.path, limit=3)
+        self.assertEqual([e["at"] for e in entries], ["9", "8", "7"])
+
+    def test_tabel_scan_dan_pool_tampil_dan_di_escape(self):
+        entry = pfl.scan_log_entry(_result(), source="manual")
+        entry["pools"][0]["symbol"] = "<b>X</b>"
+        scans = ui._scan_log_table_html([entry], selected=0)
+        self.assertIn(entry["at"], scans)
+        self.assertNotIn("<b>X</b>", ui._scan_log_pool_table_html(entry))
+        self.assertIn("&lt;b&gt;X&lt;/b&gt;", ui._scan_log_pool_table_html(entry))
+        self.assertIn("Syarat 24 jam", ui._scan_log_pool_table_html(entry))
