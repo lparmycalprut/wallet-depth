@@ -1,5 +1,16 @@
 # Kegiatan
 
+## Scan ALL: catatan setiap scan manual (pool_flow_scan_log.jsonl)
+
+Permintaan user (2026-12-29): scan manual juga dicatat, supaya kejadian masuk atau keluar bisa dicek ulang.
+
+- `pool_flow_scan_log.py`: `scan_log_entry` dan `append_scan_log`. Satu baris JSON per scan di `pool_flow_scan_log.jsonl` (maksimal `SCAN_LOG_CAP` = 2000 baris). Isinya waktu, sumber, ringkasan listing (termasuk error dan terpotong), daftar FEE PRINTER, dan nilai tiap pool: Fee/TVL, selisih, TVL, active TVL, holders, market cap, net, `passes` (lolos keamanan), `rule_24h` (lolos syarat 24 jam), dan alasan gugur.
+- `pool_flow_ui.py`: tombol SCAN ALL memanggil `manual_scan()`, yang menulis catatan dengan `source="manual"`.
+- `.gitignore`: `pool_flow_scan_log.jsonl` tidak di-commit (berubah tiap scan).
+- Scan otomatis (GitHub Actions, `scripts/pool_flow_alert.py`) belum ditulis. Runner tidak menyimpan berkas di repo, dan menambahkannya ke commit tiap 15 menit akan membanjiri riwayat. Perlu keputusan user.
+- Tes: `tests/test_pool_flow_scan_log.py`. `AppMainTest` sekarang mengalihkan catatan ke folder sementara supaya tes tidak menulis ke berkas asli.
+- Pytest penuh 777 lolos. pyflakes bersih.
+
 ## FEE PRINTER: syarat 12 jam dimatikan sementara, cek 24 jam saja
 
 Permintaan user (2026-12-29): pengecekan FEE PRINTER 24 jam saja, syarat 12 jam dihapus sementara.

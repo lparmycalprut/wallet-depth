@@ -14,6 +14,7 @@ import html as _html
 
 import pool_flow as pf
 import pool_flow_history as pfh
+import pool_flow_scan_log as pfl
 from links import external_links_html, pool_links_html
 
 RESULT_KEY = "pool_flow_result"
@@ -399,6 +400,13 @@ def _cell_token_html(row: dict) -> str:
     return "<br>".join(parts)
 
 
+def manual_scan() -> dict:
+    """Scan manual (tombol SCAN ALL). Hasilnya juga dicatat ke ``pool_flow_scan_log.jsonl`` (permintaan user, 2026-12-29)."""
+    result = pf.scan_pools()
+    pfl.append_scan_log(result, source="manual")
+    return result
+
+
 def render_pool_flow_page() -> None:
     import streamlit as st
 
@@ -408,7 +416,7 @@ def render_pool_flow_page() -> None:
         if st.button(BUTTON_LABEL, type="primary", key="pool_flow_scan",
                      use_container_width=True):
             with st.spinner("Memindai listing Meteora (24H)…"):
-                st.session_state[RESULT_KEY] = pf.scan_pools()
+                st.session_state[RESULT_KEY] = manual_scan()
         result = st.session_state.get(RESULT_KEY)
         if not result:
             st.info("Belum di-scan. Tekan SCAN ALL.")
