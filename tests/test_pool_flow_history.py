@@ -87,17 +87,17 @@ class RecordSummaryTest(unittest.TestCase):
 
     def test_selisih_naik_di_atas_ambang_keluar_dengan_alasan(self):
         state = pf.empty_state()
-        pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.1)]))  # FEE PRINTER
-        events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.5)]))  # selisih > 0,25
+        pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.05)]))  # FEE PRINTER
+        events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.5)]))  # selisih > 0,1
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
-        self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif di luar ±0,25")
+        self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif di luar ±0,1")
 
-    def test_selisih_turun_di_bawah_minus_0_25_keluar_dengan_alasan(self):
+    def test_selisih_turun_di_bawah_minus_0_1_keluar_dengan_alasan(self):
         state = pf.empty_state()
-        pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.1)]))  # FEE PRINTER
+        pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.05)]))  # FEE PRINTER
         events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=-0.5)]))
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
-        self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif di luar ±0,25")
+        self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif di luar ±0,1")
 
     def test_perubahan_angka_tanpa_pindah_tidak_dicatat(self):
         state = pf.empty_state()

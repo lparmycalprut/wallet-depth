@@ -1,5 +1,16 @@
 # Kegiatan
 
+## FEE PRINTER dan RINGKASAN: band selisih dipersempit ke ±0,1; sisanya masuk SELISIH BESAR
+
+Permintaan user: band selisih fee/volume − tarif dasar untuk FEE PRINTER dan RINGKASAN menjadi −0,1 % sampai +0,1 %. Pool yang tidak masuk band itu masuk SELISIH BESAR.
+
+- `pool_flow.py`: `FLOW_MAX_FEE_VOLUME_EXCESS = 0.1`, `FLOW_MIN_FEE_VOLUME_EXCESS = -0.1`. Berlaku untuk syarat 24 jam dan 12 jam (`fee_printer_ok`, `short_fee_printer_ok`), juga untuk `excess_rows` (SELISIH BESAR, sekarang di atas +0,1) dan alasan keluar riwayat.
+- `pool_flow.py` `fee_volume_excess`: hasil dibulatkan 9 desimal agar batas inklusif ±0,1 tidak meleset karena galat floating point.
+- `pool_flow_ui.py`: teks caption dan aturan FEE PRINTER, RINGKASAN, dan SELISIH BESAR memakai ±0,1.
+- Tes: angka batas di `FeePrinterRuleTest`, `FeeVolumeExcessRuleTest`, `ExcessTableTest`, `FeePrinter12hTest`, `AppMainTest`, dan `RecordSummaryTest` diperbarui. Ditambah uji batas inklusif ±0,1 dan gugur di 0,11.
+- Pertanyaan terbuka: SELISIH BESAR tetap hanya selisih positif (aturan 2026-12-20). Pool dengan selisih di bawah −0,1 tidak tampil di tabel mana pun. Belum dikonfirmasi user.
+- Pytest penuh 771 lolos. pyflakes bersih.
+
 ## RINGKASAN dan FEE PRINTER: kolom Fee/volume 12 jam dihapus
 
 Permintaan user: `Fee/volume 12 jam` tidak ditampilkan. Tersisa `Fee/TVL 12 jam` dan `Selisih fee/vol 12 jam`.

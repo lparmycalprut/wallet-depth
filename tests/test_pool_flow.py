@@ -350,7 +350,7 @@ class FormatTest(unittest.TestCase):
 
 
 class FeePrinterRuleTest(unittest.TestCase):
-    """Syarat FEE PRINTER (sejak 2026-12-13): selisih fee/volume − tarif dasar antara −0,25 dan +0,25 (inklusif)."""
+    """Syarat FEE PRINTER (sejak 2026-12-13): selisih fee/volume − tarif dasar antara −0,1 dan +0,1 (inklusif)."""
 
     def _ok(self, excess, pool="F" * 44, **kw):
         row = _fp(pool, fa=8.0, vol=2.0, **kw)
@@ -358,22 +358,22 @@ class FeePrinterRuleTest(unittest.TestCase):
         return pf.fee_printer_ok(pf.evaluate_pool(row))
 
     def test_selisih_di_bawah_ambang_lolos(self):
-        self.assertTrue(self._ok(0.10))
+        self.assertTrue(self._ok(0.05))
 
-    def test_selisih_tepat_0_25_lolos(self):
-        self.assertTrue(self._ok(0.25))
+    def test_selisih_tepat_0_1_lolos(self):
+        self.assertTrue(self._ok(0.1))
 
-    def test_selisih_di_atas_0_25_tidak_lolos(self):
-        self.assertFalse(self._ok(0.26))
+    def test_selisih_di_atas_0_1_tidak_lolos(self):
+        self.assertFalse(self._ok(0.11))
 
-    def test_selisih_tepat_minus_0_25_lolos(self):
-        self.assertTrue(self._ok(-0.25))
+    def test_selisih_tepat_minus_0_1_lolos(self):
+        self.assertTrue(self._ok(-0.1))
 
-    def test_selisih_di_bawah_minus_0_25_tidak_lolos(self):
-        self.assertFalse(self._ok(-0.26))
+    def test_selisih_di_bawah_minus_0_1_tidak_lolos(self):
+        self.assertFalse(self._ok(-0.11))
 
     def test_selisih_negatif_di_dalam_band_lolos(self):
-        self.assertTrue(self._ok(-0.10))
+        self.assertTrue(self._ok(-0.05))
 
     def test_volatility_dan_fee_active_tidak_dipakai(self):
         """Volatility 0 dan fee/active 0 tidak menggugurkan pool (syarat itu sudah dihapus)."""
@@ -432,7 +432,7 @@ class FeePrinterOrderTest(unittest.TestCase):
 
     def test_summary_hanya_pool_fee_printer_dengan_label(self):
         ok = self._ex("S" * 44, "OKK", 0.0)
-        high_excess = self._ex("L" * 44, "LOW", 0.5)  # selisih di atas 0,25 → bukan FEE PRINTER
+        high_excess = self._ex("L" * 44, "LOW", 0.5)  # selisih di atas 0,1 → bukan FEE PRINTER
         result = _scan([high_excess, ok])
         entries = pf.summary_rows(result)
         self.assertEqual([(row["symbol"], label) for row, label in entries],
@@ -685,7 +685,7 @@ class FeeVolumeTest(unittest.TestCase):
 
 
 class FeeVolumeExcessRuleTest(unittest.TestCase):
-    """Syarat selisih fee/volume − tarif dasar di antara −0,25 dan +0,25 poin (permintaan user, 2026-12-13)."""
+    """Syarat selisih fee/volume − tarif dasar di antara −0,1 dan +0,1 poin (permintaan user, 2026-12-24)."""
 
     def _row_with_excess(self, excess, pool="E" * 44):
         # fee_pct (tarif dasar) = 2,0; fee/volume = 2,0 + excess (field mentah, sebelum evaluate_pool)
@@ -694,19 +694,19 @@ class FeeVolumeExcessRuleTest(unittest.TestCase):
         return pf.evaluate_pool(row)
 
     def test_selisih_di_bawah_ambang_lolos(self):
-        self.assertTrue(pf.fee_printer_ok(self._row_with_excess(0.10)))
+        self.assertTrue(pf.fee_printer_ok(self._row_with_excess(0.05)))
 
     def test_selisih_tepat_ambang_lolos_inklusif(self):
-        self.assertTrue(pf.fee_printer_ok(self._row_with_excess(0.25)))
+        self.assertTrue(pf.fee_printer_ok(self._row_with_excess(0.1)))
 
     def test_selisih_di_atas_ambang_gugur(self):
-        self.assertFalse(pf.fee_printer_ok(self._row_with_excess(0.26)))
+        self.assertFalse(pf.fee_printer_ok(self._row_with_excess(0.11)))
 
     def test_selisih_di_bawah_minus_ambang_gugur(self):
-        self.assertFalse(pf.fee_printer_ok(self._row_with_excess(-0.26)))
+        self.assertFalse(pf.fee_printer_ok(self._row_with_excess(-0.11)))
 
     def test_selisih_minus_tepat_ambang_lolos_inklusif(self):
-        self.assertTrue(pf.fee_printer_ok(self._row_with_excess(-0.25)))
+        self.assertTrue(pf.fee_printer_ok(self._row_with_excess(-0.1)))
 
     def test_tanpa_data_fee_volume_gugur(self):
         raw = _fp("F" * 44, fa=8.0, vol=2.0)
@@ -779,7 +779,7 @@ class FeeTvlMinimumRuleTest(unittest.TestCase):
 
 
 class ExcessTableTest(unittest.TestCase):
-    """Tabel SELISIH BESAR terpisah (permintaan user, 2026-12-13): fee/volume − tarif dasar di atas +0,25
+    """Tabel SELISIH BESAR terpisah (permintaan user, 2026-12-13): fee/volume − tarif dasar di atas +0,1
     (hanya positif), dengan fungsi keamanan. Tidak masuk RINGKASAN maupun alert."""
 
     def _ex(self, pool, symbol, excess, **kw):
@@ -789,11 +789,11 @@ class ExcessTableTest(unittest.TestCase):
 
     def test_hanya_selisih_positif_di_atas_ambang(self):
         result = _scan([
-            self._ex("A" * 44, "IN", 0.10),
-            self._ex("B" * 44, "EDGE", 0.25),
+            self._ex("A" * 44, "IN", 0.05),
+            self._ex("B" * 44, "EDGE", 0.1),
             self._ex("C" * 44, "BIG", 0.50),
             self._ex("D" * 44, "NEG", -0.50),
-            self._ex("E" * 44, "NEGEDGE", -0.25),
+            self._ex("E" * 44, "NEGEDGE", -0.1),
         ])
         self.assertEqual([r["symbol"] for r in pf.excess_rows(result)], ["BIG"])
 
@@ -833,7 +833,7 @@ SHORT_POOL = "H" * 44
 
 class FeePrinter12hTest(unittest.TestCase):
     """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user): fee/TVL 12 jam ≥ 1,5 % dan
-    selisih fee/volume 12 jam dalam ±0,25 (inklusif). Syarat 24 jam tetap berlaku."""
+    selisih fee/volume 12 jam dalam ±0,1 (inklusif). Syarat 24 jam tetap berlaku."""
 
     def _short_row(self, *, ftvl=2.0, excess=0.0, pool=SHORT_POOL):
         row = _row(pool, "SHORT", fee=2.0, ftvl=ftvl)
@@ -854,17 +854,17 @@ class FeePrinter12hTest(unittest.TestCase):
     def test_fee_tvl_12j_kosong_gugur(self):
         self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=None))))
 
-    def test_selisih_12j_tepat_plus_0_25_lolos(self):
-        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(excess=0.25))))
+    def test_selisih_12j_tepat_plus_0_1_lolos(self):
+        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(excess=0.1))))
 
-    def test_selisih_12j_di_atas_plus_0_25_gugur(self):
-        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(excess=0.26))))
+    def test_selisih_12j_di_atas_plus_0_1_gugur(self):
+        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(excess=0.11))))
 
-    def test_selisih_12j_tepat_minus_0_25_lolos(self):
-        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.25))))
+    def test_selisih_12j_tepat_minus_0_1_lolos(self):
+        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.1))))
 
-    def test_selisih_12j_di_bawah_minus_0_25_gugur(self):
-        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.26))))
+    def test_selisih_12j_di_bawah_minus_0_1_gugur(self):
+        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.11))))
 
     def test_pool_tanpa_data_12j_gugur(self):
         self.assertEqual(pf.fee_printer_rows([self._item(None)]), [])
