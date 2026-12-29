@@ -67,6 +67,8 @@ Scan Best Pool (2026-11-11, explicit user request; the main card heading was ren
 
 Best Pool must retain every table column and every header on mobile. Use compact fixed-width columns and horizontal scrolling. Do not reintroduce card conversion, column hiding, or a separate reduced mobile schema.
 
+**Exception (user request, 2026-12-29):** a column whose cell is empty (no text, or only `—`) in every row of a table is not shown (`pool_flow_ui._drop_empty_columns`, applied in `_table_html`). The Token column always stays. A column with at least one value stays. The 12 jam columns (`Fee/TVL 12 jam`, `Selisih fee/vol 12 jam`) are shown only when `pf.FLOW_SHORT_RULE_ENABLED` is on (switched off 2026-12-24, user request).
+
 The marker `.bp-cols-next` is emitted before the header and each data row. `dashboard_components.render_styles()` targets the following Streamlit horizontal block.
 
 ## Retained supporting code

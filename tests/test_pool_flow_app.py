@@ -230,7 +230,7 @@ class SummaryTableColumnsTest(unittest.TestCase):
         rows = pf.summary_rows(_scan_result())
         html = ui._summary_table_html(rows)
         header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
-        for title in ("Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit", "Peringatan keamanan"):
+        for title in ("Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit"):
             self.assertIn(title, header)
         self.assertNotIn("Fee/active TVL ÷ volatility", header)
         self.assertIn("Fee/TVL", header)
@@ -241,12 +241,18 @@ class SummaryTableColumnsTest(unittest.TestCase):
     def test_ringkasan_memuat_rincian_12_jam(self):
         import pool_flow_ui as ui
         rows = pf.summary_rows(_scan_result())
-        html = ui._summary_table_html(rows)
+        # Kolom 12 jam hanya tampil bila saklar 12 jam menyala (dimatikan 2026-12-24).
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", True):
+            html = ui._summary_table_html(rows)
         header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
         for title in ("Fee/TVL 12 jam", "Selisih fee/vol 12 jam"):
             self.assertIn(title, header)
         self.assertLess(header.index(">Fee/TVL</th>"), header.index(">Fee/TVL 12 jam</th>"))
-        self.assertLess(header.index(">Fee/TVL 12 jam</th>"), header.index(">Peringatan keamanan</th>"))
+
+    def test_ringkasan_tanpa_kolom_12_jam_saat_saklar_mati(self):
+        import pool_flow_ui as ui
+        html = ui._summary_table_html(pf.summary_rows(_scan_result()))
+        self.assertNotIn("12 jam", html.split("<thead>", 1)[1].split("</thead>", 1)[0])
 
 
 class SummaryWarningTest(unittest.TestCase):
@@ -258,7 +264,9 @@ class SummaryWarningTest(unittest.TestCase):
         self.assertIn("top holders 25,00%", html)
         clean = pf.evaluate_pool(_fp("L" * 44, fa=8.0, vol=2.0, symbol="LEAN"))
         clean["warnings"] = []
-        self.assertIn(">—</td>", ui._summary_table_html([(clean, pf.SUMMARY_LABEL)]))
+        # Kolom peringatan kosong di semua baris: kolom tidak ditampilkan (permintaan user, 2026-12-29).
+        clean_html = ui._summary_table_html([(clean, pf.SUMMARY_LABEL)])
+        self.assertNotIn("Peringatan keamanan", clean_html)
 
 
 class SummarySelisihTest(unittest.TestCase):
@@ -296,8 +304,9 @@ class SummaryTvlColumnTest(unittest.TestCase):
     def test_tvl_di_kanan_net_deposit(self):
         import pool_flow_ui as ui
         row = pf.evaluate_pool(_fp("T" * 44, fa=8.0, vol=2.0, symbol="TVLX"))
-        self.assertEqual(ui.SUMMARY_HEADERS[ui.SUMMARY_HEADERS.index("Net deposit") + 1], "TVL")
-        self.assertEqual(ui.SUMMARY_HEADERS[ui.SUMMARY_HEADERS.index("TVL") + 1], "Fee/TVL")
+        headers = ui._summary_headers()
+        self.assertEqual(headers[headers.index("Net deposit") + 1], "TVL")
+        self.assertEqual(headers[headers.index("TVL") + 1], "Fee/TVL")
         html = ui._summary_table_html([(row, pf.SUMMARY_LABEL)])
         self.assertIn(pf.fmt_usd(row["tvl"]), html)
         self.assertLess(html.index(pf.fmt_usd(row["net_deposits"])), html.index(pf.fmt_usd(row["tvl"])))
@@ -320,6 +329,13 @@ class ExcessTableUiTest(unittest.TestCase):
 
 
 class FeePrinter12hTableUiTest(unittest.TestCase):
+    """Kolom 12 jam hanya ada bila saklar 12 jam menyala (dimatikan 2026-12-24)."""
+
+    def setUp(self):
+        patcher = mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_tabel_fee_printer_memuat_kolom_12_jam(self):
         import pool_flow_ui as ui
         html = ui._fee_printer_table_html(pf.fee_printer_rows(_scan_result()["passing"]))

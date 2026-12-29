@@ -11,6 +11,7 @@ yang disembunyikan).
 from __future__ import annotations
 
 import html as _html
+import re as _re
 
 import pool_flow as pf
 import pool_flow_history as pfh
@@ -26,12 +27,20 @@ SLOW_FEE_PRINTER_BORDER = "rgba(59,130,246,.85)"
 DEFAULT_BORDER = "rgba(128,128,128,.35)"
 
 # Kolom rincian 12 jam (permintaan user): sama di tabel FEE PRINTER dan RINGKASAN.
-SHORT_DETAIL_HEADERS = ["Fee/TVL 12 jam", "Selisih fee/vol 12 jam"]
+# Dimatikan bersama saklar syarat 12 jam (permintaan user, 2026-12-24: kolomnya ikut dihapus sementara).
+SHORT_DETAIL_HEADERS_ON = ["Fee/TVL 12 jam", "Selisih fee/vol 12 jam"]
 
-TABLE_HEADERS = ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif",
-                 "Fee/TVL", *SHORT_DETAIL_HEADERS, "Net deposit", "Avg volume/menit (pool)",
-                 "Avg volume/menit ÷ TVL", "Avg fee/menit ÷ TVL",
-                 "Volume 24H (pool)", "Peringatan keamanan"]
+
+def _short_detail_headers() -> list:
+    """Judul kolom 12 jam: kosong bila saklar 12 jam mati. Dihitung saat dipanggil (saklar bisa berubah)."""
+    return list(SHORT_DETAIL_HEADERS_ON) if pf.FLOW_SHORT_RULE_ENABLED else []
+
+
+def _table_headers() -> list:
+    return ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif",
+            "Fee/TVL", *_short_detail_headers(), "Net deposit", "Avg volume/menit (pool)",
+            "Avg volume/menit ÷ TVL", "Avg fee/menit ÷ TVL",
+            "Volume 24H (pool)", "Peringatan keamanan"]
 
 # Teks syarat 12 jam mengikuti saklar pf.FLOW_SHORT_RULE_ENABLED (dimatikan sementara, permintaan user, 2026-12-29).
 _JAM_BAND = "24 jam dan 12 jam" if pf.FLOW_SHORT_RULE_ENABLED else "24 jam"
@@ -82,8 +91,9 @@ def _render_scan_result(result: dict) -> None:
                            accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
 
 
-SUMMARY_HEADERS = ["Token / pool", "Asal tabel", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit",
-                   "TVL", "Fee/TVL", *SHORT_DETAIL_HEADERS, "Peringatan keamanan"]
+def _summary_headers() -> list:
+    return ["Token / pool", "Asal tabel", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit",
+            "TVL", "Fee/TVL", *_short_detail_headers(), "Peringatan keamanan"]
 SUMMARY_BORDER = "rgba(34,197,94,.85)"  # hijau: RINGKASAN (permintaan user, 2026-11-15)
 # Badge asal tabel: warna sama dengan judul/border tabel di halaman.
 _SUMMARY_BADGE = {
@@ -113,7 +123,7 @@ def _summary_table_html(entries: list) -> str:
             _html.escape("; ".join([*(row.get("reasons") or []), *(row.get("warnings") or [])]) or "—"),
         ]
         body.append((cells, False))
-    return _table_html(SUMMARY_HEADERS, body, SUMMARY_BORDER)
+    return _table_html(_summary_headers(), body, SUMMARY_BORDER)
 
 
 def _render_summary(result: dict) -> None:
@@ -229,14 +239,36 @@ def _render_pool_table(rows: list, empty_text: str, top_pool: str | None = None,
               height="content", width="stretch")
 
 
+_EMPTY_CELL_TEXT = ("", "—")
+
+
+def _is_empty_cell(cell: str) -> bool:
+    """Sel kosong: tanpa teks, atau hanya ``—`` (nilai tidak ada)."""
+    text = _re.sub(r"<[^>]+>", "", cell).replace("&nbsp;", " ").strip()
+    return text in _EMPTY_CELL_TEXT
+
+
+def _drop_empty_columns(headers: list, body: list, align: list) -> tuple:
+    """Buang kolom yang kosong di semua baris (permintaan user, 2026-12-29). Kolom Token (indeks 0) selalu ada."""
+    keep = [0] + [i for i in range(1, len(headers))
+                  if any(not _is_empty_cell(cells[i]) for cells, _ in body)]
+    headers = [headers[i] for i in keep]
+    align = [align[i] for i in keep]
+    body = [([cells[i] for i in keep], is_top) for cells, is_top in body]
+    return headers, body, align
+
+
 def _table_html(headers: list, body: list, accent: str, *, align: list | None = None,
                 readable: bool = False) -> str:
     """Pembungkus tabel HTML. ``body`` = [(sel-sel teks HTML, baris_teratas)].
 
     ``readable`` (tabel SLOW, permintaan user 2026-11-23): judul boleh turun baris, angka rata
     kanan dengan digit sejajar, kolom Token menempel saat digeser, dan baris belang.
+    Kolom yang kosong di semua baris tidak ditampilkan (permintaan user, 2026-12-29).
     """
     align = align or ["left"] * len(headers)
+    if body:
+        headers, body, align = _drop_empty_columns(headers, body, align)
     if readable:
         head_bg, zebra_bg = "#f1f5f9", "#f8fafc"
         th_base = ("padding:8px 10px;font-weight:600;vertical-align:bottom;white-space:normal;"
@@ -284,7 +316,9 @@ def _table_html(headers: list, body: list, accent: str, *, align: list | None = 
 
 
 def _short_detail_cells(row: dict) -> list:
-    """Sel rincian 12 jam (``SHORT_DETAIL_HEADERS``), sudah di-escape."""
+    """Sel rincian 12 jam (``_short_detail_headers``), sudah di-escape. Kosong bila saklar 12 jam mati."""
+    if not pf.FLOW_SHORT_RULE_ENABLED:
+        return []
     return [
         _html.escape(pf.fmt_pct2(pf.short_fee_tvl(row))),
         _html.escape(pf.fmt_pct2(pf.short_fee_volume_excess(row))),
@@ -315,8 +349,9 @@ def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str
             _html.escape("; ".join(row.get("warnings") or []) or "—"),
         ]
         body.append((cells, top_pool is not None and row["pool"] == top_pool))
-    align = ["left"] + ["right"] * (len(TABLE_HEADERS) - 2) + ["left"]
-    return _table_html(TABLE_HEADERS, body, accent, align=align, readable=True)
+    headers = _table_headers()
+    align = ["left"] + ["right"] * (len(headers) - 2) + ["left"]
+    return _table_html(headers, body, accent, align=align, readable=True)
 
 
 COPY_LABEL = "📋 CA"

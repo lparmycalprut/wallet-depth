@@ -1,5 +1,12 @@
 # Kegiatan
 
+## Kolom kosong disembunyikan (2026-12-29, permintaan user)
+
+- Kolom yang kosong di semua baris tidak ditampilkan di tabel mana pun (`pool_flow_ui._table_html` → `_drop_empty_columns`). Kosong = tanpa teks atau `—`. Kolom Token selalu tampil.
+- Permintaan muncul setelah kasus Pilly, ketika beberapa kolom tidak punya data.
+- Kolom 12 jam (`Fee/TVL 12 jam`, `Selisih fee/vol 12 jam`) sekarang ikut mengikuti saklar `FLOW_SHORT_RULE_ENABLED`. Sebelumnya tampil walau saklar mati, padahal permintaan 2026-12-24 meminta kolomnya dihapus sementara.
+- AGENTS.md (Mobile UI invariant) diberi pengecualian untuk aturan ini.
+
 ## Scan ALL: catatan setiap scan manual (pool_flow_scan_log.jsonl)
 
 Permintaan user (2026-12-29): scan manual juga dicatat, supaya kejadian masuk atau keluar bisa dicek ulang.
