@@ -38,7 +38,7 @@ FLOW_MIN_FEE_VOLUME_EXCESS = -0.1  # poin persentase — fee/volume − tarif da
 # Filter server (curl user, 2026-11-24). Dua batas waktu dihitung ulang tiap scan (lihat flow_server_filter).
 FLOW_SERVER_MIN_MARKET_CAP = 20_000  # USD, market cap token base
 FLOW_SERVER_MIN_HOLDERS = 1_500  # holder token base
-FLOW_SERVER_MIN_TVL = 30_000  # USD
+FLOW_SERVER_MIN_TVL = 10_000  # USD (permintaan user, 2026-12-30; sebelumnya 30.000)
 FLOW_SERVER_MIN_ACTIVE_TVL = 10_000  # USD
 FLOW_MIN_FEE_TVL = 3  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-13; sebelumnya 5)
 FLOW_SERVER_MIN_FEE_TVL = FLOW_MIN_FEE_TVL  # filter server fee_tvl_ratio (sama dengan syarat lokal)

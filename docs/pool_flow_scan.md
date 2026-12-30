@@ -32,7 +32,7 @@ Arti setiap syarat filter server:
 - `base_token_created_at<=NOW`: token sudah dibuat.
 - `base_token_holders>=1500`: holder token dasar minimal 1.500.
 - `pool_created_at<=NOW-24h`: pool minimal 24 jam.
-- `tvl>=30000`: TVL pool minimal $30.000.
+- `tvl>=10000`: TVL pool minimal $10.000 (2026-12-30, user request; sebelumnya $30.000).
 - `fee_tvl_ratio>=3`: fee/TVL 24H minimal 3 % (sejak 2026-12-13; sebelumnya 5 %; sama dengan syarat lokal FEE PRINTER).
 - `fee_pct>=0.5`: fee tier pool minimal 0,5 %.
 - `active_tvl>=10000`: active TVL minimal $10.000.
