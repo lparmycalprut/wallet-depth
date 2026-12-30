@@ -1,5 +1,12 @@
 # Kegiatan
 
+## Tanpa min TVL di filter server (2026-12-30, permintaan user)
+
+- Permintaan: "untuk scan dari server gak usah pakai min TVL".
+- Klausa `active_tvl>=10000` dihapus dari filter server, dan `FLOW_SERVER_MIN_ACTIVE_TVL` dihapus. Tidak ada lagi batas TVL di filter server.
+- Penyebab: TWO-SOL (`7sq5…`) keluar 2026-12-30 karena active TVL $9.708 di bawah 10.000, padahal TVL totalnya $10.732.
+- Filter `CURL_USER_FILTER` di tes disesuaikan. Filter sekarang sudah tidak identik dengan curl user, sama seperti sejak `tvl>=` dihapus.
+
 ## TVL jadi info saja, peringatan merah di bawah $1.000 (2026-12-30, permintaan user)
 
 - Klausa `tvl>=` dihapus dari filter server. TVL tidak lagi menyaring pool (dulu $30.000, lalu $10.000 di entri di bawah).

@@ -35,7 +35,7 @@ Arti setiap syarat filter server:
 - TVL bukan lagi filter server (2026-12-30, user request: info saja). Tidak ada klausa `tvl>=` di filter. TVL di bawah $1.000 ditandai merah dengan ⚠ di semua tabel (`pool_flow.FLOW_TVL_WARN_BELOW`, `pool_flow_ui._tvl_cell_html`).
 - `fee_tvl_ratio>=3`: fee/TVL 24H minimal 3 % (sejak 2026-12-13; sebelumnya 5 %; sama dengan syarat lokal FEE PRINTER).
 - `fee_pct>=0.5`: fee tier pool minimal 0,5 %.
-- `active_tvl>=10000`: active TVL minimal $10.000.
+- Tidak ada batas TVL di filter server (2026-12-30, user request: "untuk scan dari server gak usah pakai min TVL"). Klausa `tvl>=` dan `active_tvl>=` sudah dihapus.
 
 ## 2. Bentuk respons (field yang dipakai)
 

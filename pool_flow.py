@@ -40,7 +40,6 @@ FLOW_SERVER_MIN_MARKET_CAP = 20_000  # USD, market cap token base
 FLOW_SERVER_MIN_HOLDERS = 1_500  # holder token base
 # TVL bukan lagi filter server (permintaan user, 2026-12-30: info saja). TVL di bawah ambang ini ditandai merah di tabel.
 FLOW_TVL_WARN_BELOW = 1_000  # USD
-FLOW_SERVER_MIN_ACTIVE_TVL = 10_000  # USD
 FLOW_MIN_FEE_TVL = 3  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-13; sebelumnya 5)
 FLOW_SERVER_MIN_FEE_TVL = FLOW_MIN_FEE_TVL  # filter server fee_tvl_ratio (sama dengan syarat lokal)
 FLOW_SHORT_TIMEFRAME = "12h"  # listing kedua: syarat tambahan FEE PRINTER (permintaan user)
@@ -185,7 +184,6 @@ def flow_server_filter(now_ms: float | None = None, *, fee_tvl_min: float = FLOW
         f"&&pool_created_at<={pool_cutoff}"
         f"&&fee_tvl_ratio>={fee_tvl_min:g}"
         f"&&fee_pct>={FLOW_SERVER_MIN_FEE_PCT:g}"
-        f"&&active_tvl>={FLOW_SERVER_MIN_ACTIVE_TVL}"
     )
 
 
