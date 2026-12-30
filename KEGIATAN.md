@@ -1,5 +1,11 @@
 # Kegiatan
 
+## TVL minimal filter server $10.000 (2026-12-30, permintaan user)
+
+- `pool_flow.FLOW_SERVER_MIN_TVL` 30.000 → 10.000, sehingga filter server menjadi `tvl>=10000`. Penyebab: Snape-SOL keluar dari listing 2026-12-30 13:22 UTC karena TVL turun ke $27.537 (di bawah 30.000), padahal syarat lain masih terpenuhi.
+- Caption filter di `pool_flow_ui._filter_caption` dan `docs/pool_flow_scan.md` ikut diubah. Tes `test_pool_flow.py` memakai string filter baru.
+- Tidak mengubah syarat lokal FEE PRINTER, keamanan, atau active TVL (tetap ≥ $10.000).
+
 ## Pengaman data kosong dari server (2026-12-29, permintaan user)
 
 - Kalau data wajib pool tidak bisa diambil dari server (kolom kosong), pool itu tidak ditampilkan. Berlaku untuk RINGKASAN, FEE PRINTER, SELISIH BESAR, dan alert. Alasannya tercatat sebagai `data kosong dari server: …`.
