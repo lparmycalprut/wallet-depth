@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 3395,
+    "next_no": 3396,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -83,21 +83,12 @@
       "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K": 2880,
       "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": 3391,
       "8J489HBdERfvnyEkMqEvUd8oBRkJoHeDVjRJVPJFYZMR": 3193,
-      "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3": 3394,
-      "DBRvVKtsuu4kHF7sSztGxb4wJ6QtEU1QyVpciA8gnKE4": 3394,
+      "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3": 3395,
+      "DBRvVKtsuu4kHF7sSztGxb4wJ6QtEU1QyVpciA8gnKE4": 3395,
       "52Q6ZAHAsTpaSmmbeJccsQqL5dNwS1hcT99fBydKBmw4": 3386
     }
   },
   "alerts": [
-    {
-      "no": 3095,
-      "kind": "summary",
-      "at": "2026-12-27T21:37:29Z",
-      "pools": [
-        "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs",
-        "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV"
-      ]
-    },
     {
       "no": 3096,
       "kind": "summary",
@@ -2866,21 +2857,30 @@
         "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3",
         "DBRvVKtsuu4kHF7sSztGxb4wJ6QtEU1QyVpciA8gnKE4"
       ]
+    },
+    {
+      "no": 3395,
+      "kind": "summary",
+      "at": "2026-12-30T23:07:37Z",
+      "pools": [
+        "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3",
+        "DBRvVKtsuu4kHF7sSztGxb4wJ6QtEU1QyVpciA8gnKE4"
+      ]
     }
   ],
   "summary_snapshot": {
     "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3": {
       "symbol": "Snape",
       "label": "FEE PRINTER",
-      "fee_tvl": 11.968855017961156,
-      "excess": 0.014788955,
-      "net": -30599.625815937354
+      "fee_tvl": 12.103099601003136,
+      "excess": 0.01358109,
+      "net": -25036.500013693814
     },
     "DBRvVKtsuu4kHF7sSztGxb4wJ6QtEU1QyVpciA8gnKE4": {
       "symbol": "NIO",
       "label": "FEE PRINTER",
-      "fee_tvl": 3.168770286833617,
-      "excess": 0.080628424,
+      "fee_tvl": 3.2951890291946264,
+      "excess": 0.072719852,
       "net": -2976.183648397689
     }
   }
