@@ -7,6 +7,14 @@
 - Penyebab: TWO-SOL (`7sq5…`) keluar 2026-12-30 karena active TVL $9.708 di bawah 10.000, padahal TVL totalnya $10.732.
 - Filter `CURL_USER_FILTER` di tes disesuaikan. Filter sekarang sudah tidak identik dengan curl user, sama seperti sejak `tvl>=` dihapus.
 
+## TVL minimal $5.000, di bawahnya disembunyikan (2026-12-30, permintaan user)
+
+- Permintaan: "Kita rubah lagi, minimal tvl 5k. Dibawah itu sembunyikan". Ini membalik aturan "TVL hanya info" dari entri di bawah.
+- `pool_flow.FLOW_MIN_TVL` = 5.000 (inklusif). Pool di bawahnya gugur dengan alasan `TVL di bawah $5.000` di `evaluate_pool`. Pool tidak tampil di tabel, alert, atau riwayat RINGKASAN sebagai pool aktif. Tetap tercatat di catatan scan.
+- Bukan filter server. Filter server tetap tanpa klausa TVL, sesuai permintaan "untuk scan dari server gak usah pakai min TVL".
+- Peringatan merah di bawah $1.000 dan fungsi `_tvl_cell_html` dihapus. Dengan minimum $5.000, peringatan itu tidak pernah tampil.
+- Caption filter menyebut "TVL ≥ $5.000". Tes: `tests/test_pool_flow_min_tvl.py` (menggantikan `test_pool_flow_tvl_info.py`).
+
 ## TVL jadi info saja, peringatan merah di bawah $1.000 (2026-12-30, permintaan user)
 
 - Klausa `tvl>=` dihapus dari filter server. TVL tidak lagi menyaring pool (dulu $30.000, lalu $10.000 di entri di bawah).

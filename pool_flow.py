@@ -38,8 +38,8 @@ FLOW_MIN_FEE_VOLUME_EXCESS = -0.1  # poin persentase — fee/volume − tarif da
 # Filter server (curl user, 2026-11-24). Dua batas waktu dihitung ulang tiap scan (lihat flow_server_filter).
 FLOW_SERVER_MIN_MARKET_CAP = 20_000  # USD, market cap token base
 FLOW_SERVER_MIN_HOLDERS = 1_500  # holder token base
-# TVL bukan lagi filter server (permintaan user, 2026-12-30: info saja). TVL di bawah ambang ini ditandai merah di tabel.
-FLOW_TVL_WARN_BELOW = 1_000  # USD
+# TVL minimal: syarat lokal, bukan filter server (permintaan user, 2026-12-30). Pool di bawah ini disembunyikan.
+FLOW_MIN_TVL = 5_000  # USD, inklusif
 FLOW_MIN_FEE_TVL = 3  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-13; sebelumnya 5)
 FLOW_SERVER_MIN_FEE_TVL = FLOW_MIN_FEE_TVL  # filter server fee_tvl_ratio (sama dengan syarat lokal)
 FLOW_SHORT_TIMEFRAME = "12h"  # listing kedua: syarat tambahan FEE PRINTER (permintaan user)
@@ -157,12 +157,6 @@ def _get_payload(params: dict, *, timeout: int = HTTP_TIMEOUT) -> dict:
     with urllib.request.urlopen(request, timeout=timeout) as response:
         payload = json.load(response)
     return payload if isinstance(payload, dict) else {}
-
-
-def tvl_below_warning(value) -> bool:
-    """TVL di bawah ``FLOW_TVL_WARN_BELOW`` (info merah di tabel, bukan syarat). ``False`` bila TVL kosong."""
-    tvl = _num(value)
-    return tvl is not None and tvl < FLOW_TVL_WARN_BELOW
 
 
 def flow_server_filter(now_ms: float | None = None, *, fee_tvl_min: float = FLOW_SERVER_MIN_FEE_TVL) -> str:
@@ -347,6 +341,9 @@ def evaluate_pool(row: dict) -> dict:
     reasons: list[str] = []
     security_blocks, security_warnings = security_checks(row)
     reasons.extend(f"keamanan: {text}" for text in security_blocks)
+    tvl_value = _num(row.get("tvl"))
+    if tvl_value is not None and tvl_value < FLOW_MIN_TVL:
+        reasons.append(f"TVL di bawah ${FLOW_MIN_TVL:,}".replace(",", "."))
 
     item = {
         "pool": pool,

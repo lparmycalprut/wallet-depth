@@ -32,7 +32,7 @@ Arti setiap syarat filter server:
 - `base_token_created_at<=NOW`: token sudah dibuat.
 - `base_token_holders>=1500`: holder token dasar minimal 1.500.
 - `pool_created_at<=NOW-24h`: pool minimal 24 jam.
-- TVL bukan lagi filter server (2026-12-30, user request: info saja). Tidak ada klausa `tvl>=` di filter. TVL di bawah $1.000 ditandai merah dengan ⚠ di semua tabel (`pool_flow.FLOW_TVL_WARN_BELOW`, `pool_flow_ui._tvl_cell_html`).
+- TVL tidak masuk filter server (2026-12-30). Aturan TVL minimal $5.000 adalah syarat lokal (`pool_flow.FLOW_MIN_TVL`, inklusif, 2026-12-30, user request): pool di bawahnya disembunyikan dengan alasan `TVL di bawah $5.000`.
 - `fee_tvl_ratio>=3`: fee/TVL 24H minimal 3 % (sejak 2026-12-13; sebelumnya 5 %; sama dengan syarat lokal FEE PRINTER).
 - `fee_pct>=0.5`: fee tier pool minimal 0,5 %.
 - Tidak ada batas TVL di filter server (2026-12-30, user request: "untuk scan dari server gak usah pakai min TVL"). Klausa `tvl>=` dan `active_tvl>=` sudah dihapus.
