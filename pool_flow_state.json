@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 3396,
+    "next_no": 3397,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -83,22 +83,13 @@
       "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K": 2880,
       "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": 3391,
       "8J489HBdERfvnyEkMqEvUd8oBRkJoHeDVjRJVPJFYZMR": 3193,
-      "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3": 3395,
+      "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3": 3396,
       "DBRvVKtsuu4kHF7sSztGxb4wJ6QtEU1QyVpciA8gnKE4": 3395,
-      "52Q6ZAHAsTpaSmmbeJccsQqL5dNwS1hcT99fBydKBmw4": 3386
+      "52Q6ZAHAsTpaSmmbeJccsQqL5dNwS1hcT99fBydKBmw4": 3386,
+      "37LDSTY5gX2bz1FMiRJpiK513o6e2aj73f6henwvFj8o": 3396
     }
   },
   "alerts": [
-    {
-      "no": 3096,
-      "kind": "summary",
-      "at": "2026-12-27T21:52:21Z",
-      "pools": [
-        "7sq5ejLNeUB16YJrWc5eVjCjnnzbjUNkpy827AJL9BRs",
-        "cC5kYKLWpD1nmCwvb8YGtZjqNuyAbe58b8HeuZiAuJV",
-        "8J489HBdERfvnyEkMqEvUd8oBRkJoHeDVjRJVPJFYZMR"
-      ]
-    },
     {
       "no": 3097,
       "kind": "summary",
@@ -2866,22 +2857,31 @@
         "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3",
         "DBRvVKtsuu4kHF7sSztGxb4wJ6QtEU1QyVpciA8gnKE4"
       ]
+    },
+    {
+      "no": 3396,
+      "kind": "summary",
+      "at": "2026-12-30T23:22:23Z",
+      "pools": [
+        "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3",
+        "37LDSTY5gX2bz1FMiRJpiK513o6e2aj73f6henwvFj8o"
+      ]
     }
   ],
   "summary_snapshot": {
     "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3": {
       "symbol": "Snape",
       "label": "FEE PRINTER",
-      "fee_tvl": 12.103099601003136,
-      "excess": 0.01358109,
-      "net": -25036.500013693814
+      "fee_tvl": 12.190429844644685,
+      "excess": 0.014009456,
+      "net": -34332.106650958245
     },
-    "DBRvVKtsuu4kHF7sSztGxb4wJ6QtEU1QyVpciA8gnKE4": {
-      "symbol": "NIO",
+    "37LDSTY5gX2bz1FMiRJpiK513o6e2aj73f6henwvFj8o": {
+      "symbol": "OPCAT",
       "label": "FEE PRINTER",
-      "fee_tvl": 3.2951890291946264,
-      "excess": 0.072719852,
-      "net": -2976.183648397689
+      "fee_tvl": 3.0225212175870113,
+      "excess": 0.083805709,
+      "net": -552.0730412374587
     }
   }
 }
