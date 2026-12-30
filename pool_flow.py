@@ -38,7 +38,8 @@ FLOW_MIN_FEE_VOLUME_EXCESS = -0.1  # poin persentase — fee/volume − tarif da
 # Filter server (curl user, 2026-11-24). Dua batas waktu dihitung ulang tiap scan (lihat flow_server_filter).
 FLOW_SERVER_MIN_MARKET_CAP = 20_000  # USD, market cap token base
 FLOW_SERVER_MIN_HOLDERS = 1_500  # holder token base
-FLOW_SERVER_MIN_TVL = 10_000  # USD (permintaan user, 2026-12-30; sebelumnya 30.000)
+# TVL bukan lagi filter server (permintaan user, 2026-12-30: info saja). TVL di bawah ambang ini ditandai merah di tabel.
+FLOW_TVL_WARN_BELOW = 1_000  # USD
 FLOW_SERVER_MIN_ACTIVE_TVL = 10_000  # USD
 FLOW_MIN_FEE_TVL = 3  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-13; sebelumnya 5)
 FLOW_SERVER_MIN_FEE_TVL = FLOW_MIN_FEE_TVL  # filter server fee_tvl_ratio (sama dengan syarat lokal)
@@ -159,6 +160,12 @@ def _get_payload(params: dict, *, timeout: int = HTTP_TIMEOUT) -> dict:
     return payload if isinstance(payload, dict) else {}
 
 
+def tvl_below_warning(value) -> bool:
+    """TVL di bawah ``FLOW_TVL_WARN_BELOW`` (info merah di tabel, bukan syarat). ``False`` bila TVL kosong."""
+    tvl = _num(value)
+    return tvl is not None and tvl < FLOW_TVL_WARN_BELOW
+
+
 def flow_server_filter(now_ms: float | None = None, *, fee_tvl_min: float = FLOW_SERVER_MIN_FEE_TVL) -> str:
     """Filter server (curl user, 2026-11-24), urutan parameter persis seperti curl.
 
@@ -176,7 +183,6 @@ def flow_server_filter(now_ms: float | None = None, *, fee_tvl_min: float = FLOW
         f"&&base_token_created_at<={now}"
         f"&&base_token_holders>={FLOW_SERVER_MIN_HOLDERS}"
         f"&&pool_created_at<={pool_cutoff}"
-        f"&&tvl>={FLOW_SERVER_MIN_TVL}"
         f"&&fee_tvl_ratio>={fee_tvl_min:g}"
         f"&&fee_pct>={FLOW_SERVER_MIN_FEE_PCT:g}"
         f"&&active_tvl>={FLOW_SERVER_MIN_ACTIVE_TVL}"

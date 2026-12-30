@@ -1,5 +1,12 @@
 # Kegiatan
 
+## TVL jadi info saja, peringatan merah di bawah $1.000 (2026-12-30, permintaan user)
+
+- Klausa `tvl>=` dihapus dari filter server. TVL tidak lagi menyaring pool (dulu $30.000, lalu $10.000 di entri di bawah).
+- TVL di bawah $1.000 (`FLOW_TVL_WARN_BELOW`) ditampilkan merah dengan ⚠ di semua tabel (RINGKASAN, FEE PRINTER, SELISIH BESAR, catatan scan). Fungsi `_tvl_cell_html`.
+- Active TVL ≥ $10.000 tetap menjadi filter server.
+- Caption filter diubah sesuai.
+
 ## TVL minimal filter server $10.000 (2026-12-30, permintaan user)
 
 - `pool_flow.FLOW_SERVER_MIN_TVL` 30.000 → 10.000, sehingga filter server menjadi `tvl>=10000`. Penyebab: Snape-SOL keluar dari listing 2026-12-30 13:22 UTC karena TVL turun ke $27.537 (di bawah 30.000), padahal syarat lain masih terpenuhi.
