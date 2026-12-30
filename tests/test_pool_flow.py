@@ -33,7 +33,6 @@ CURL_USER_FILTER = (
     "&&pool_created_at<=1795397647775"
     "&&fee_tvl_ratio>=3"
     "&&fee_pct>=0.5"
-    "&&active_tvl>=10000"
 )
 
 
@@ -478,7 +477,7 @@ class ServerFilterTest(unittest.TestCase):
         self.assertNotIn("page", params)
         self.assertTrue(params["filter_by"].startswith(
             "base_token_has_high_supply_concentration=false"))
-        self.assertIn("active_tvl>=10000", params["filter_by"])
+        self.assertNotIn("tvl>=", params["filter_by"])  # TVL tidak dipakai sebagai filter server (2026-12-30)
 
 
 class ScanTest(unittest.TestCase):

@@ -20,7 +20,7 @@ def _scan(rows):
 class TvlNotFilterTest(unittest.TestCase):
     def test_filter_server_tanpa_klausa_tvl(self):
         self.assertNotIn("&&tvl>=", pf.flow_server_filter())
-        self.assertIn("active_tvl>=10000", pf.flow_server_filter())
+        self.assertNotIn("active_tvl", pf.flow_server_filter())  # tanpa batas TVL aktif (2026-12-30)
 
     def test_tvl_rendah_tetap_lolos_dan_tampil(self):
         row = _fp("L" * 44, fa=8.0, vol=2.0, symbol="LOWT", mint="L" * 44)
