@@ -213,7 +213,7 @@ def _render_trending(result: dict) -> None:
 
     entries = result.get("trending") or []
     st.markdown("**:orange[LAGI TRENDING]**")
-    st.caption("Pool SELISIH BESAR yang selisih fee/volume − tarif dasar di atas +0,1 pada 30 menit, 1 jam, dan 4 jam "
+    st.caption("Pool SELISIH BESAR yang selisih fee/volume − tarif dasar minimal +0,25 pada 30 menit, 1 jam, dan 4 jam "
                "(ketiganya wajib). Syarat lain sama dengan SELISIH BESAR. Tabel terpisah: tidak masuk RINGKASAN "
                "maupun alert Telegram. Urut Fee/TVL terbesar dulu.")
     incomplete = result.get("trending_incomplete") or 0
@@ -221,7 +221,7 @@ def _render_trending(result: dict) -> None:
         st.warning(f"Data 30 menit, 1 jam, atau 4 jam tidak lengkap untuk {incomplete} pool. "
                    "Pool itu tidak ditampilkan.")
     if not entries:
-        st.info("Tidak ada pool yang selisihnya di atas +0,1 pada 30 menit, 1 jam, dan 4 jam.")
+        st.info("Tidak ada pool yang selisihnya minimal +0,25 pada 30 menit, 1 jam, dan 4 jam.")
         return
     document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
                 f"<style>{_COPY_CSS}</style></head><body>"
