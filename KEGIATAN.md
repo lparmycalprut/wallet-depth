@@ -1,5 +1,14 @@
 # Kegiatan
 
+## FEE PRINTER: syarat 12 jam aktif, fee/TVL 12 jam ≥ 2,5 %, urut 24 jam lalu 12 jam (2026-12-31, permintaan user)
+
+- Permintaan: tambah rule FEE PRINTER. Fee/TVL 12 jam minimal 2,5 %. Selisih fee/volume 12 jam dalam ±0,1. Urut Fee/TVL 24 jam terbesar dulu, lalu 12 jam, karena tujuannya mencari pool terbaik.
+- `FLOW_SHORT_RULE_ENABLED = True` (sebelumnya False sejak 2026-12-29). `FLOW_SHORT_MIN_FEE_TVL` 1,5 → 2,5 (inklusif). Band 12 jam ±0,1 sudah sama dengan band 24 jam.
+- Urutan: `pool_flow.fee_printer_sort_key`, dipakai `fee_printer_rows` untuk tabel FEE PRINTER dan RINGKASAN. Pemutus seri: Fee/TVL 12 jam.
+- Akibat: pool yang tidak ada di listing 12 jam gugur. Alert Telegram, riwayat, dan RINGKASAN ikut berubah. Kolom 12 jam di RINGKASAN ikut tampil.
+- Tafsir yang belum dikonfirmasi user: "24H dan 12H terbesar dulu" dibaca bertingkat (24 jam dulu, 12 jam sebagai pemutus seri), bukan dijumlahkan.
+- Tes: `FeePrinterSortOrderTest` di `tests/test_pool_flow.py`. Tes lama yang tidak menguji 12 jam diberi saklar mati secara eksplisit. Pytest penuh 838 lolos.
+
 ## Tabel FEE PRINTER: kolom 12 jam sebagai info (2026-12-31, permintaan user)
 
 - Tabel FEE PRINTER menampilkan dua kolom: `Fee/TVL 12 jam` dan `Selisih fee/vol 12 jam` (selisih fee/volume 12 jam − tarif dasar). Ditampilkan selalu, sebagai info.

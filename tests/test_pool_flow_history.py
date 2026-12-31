@@ -56,6 +56,12 @@ def _failing_recheck(pool):
 
 
 class RecordSummaryTest(unittest.TestCase):
+    def setUp(self):
+        # Tes ini tentang syarat 24 jam; saklar 12 jam dimatikan supaya tidak butuh data listing 12 jam.
+        patcher = mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_baseline_pertama_tanpa_kejadian(self):
         state = pf.empty_state()
         events = pfh.record_summary(state, _result([_fp_row(OK_A, "ALPHA")]), at="T1")
@@ -172,6 +178,12 @@ class RecordSummaryTest(unittest.TestCase):
 class ExitReasonTest(unittest.TestCase):
     """``pf.exit_reasons``: alasan pasti dari data satu pool."""
 
+    def setUp(self):
+        # Tes ini tentang syarat 24 jam; saklar 12 jam dimatikan supaya tidak butuh data listing 12 jam.
+        patcher = mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_solc_keluar_karena_fee_tvl_di_bawah_3(self):
         """Contoh user: SOLC keluar karena fee/TVL 24 jam di bawah 3 %. Angka dari curl user (2026-12-31)."""
         row = _row("S" * 44, "SOLC", fee=2.0, tvl=58_354.27, holders=9_838, ftvl=2.720483479361151,
@@ -228,10 +240,10 @@ class ShortRuleReasonTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_fee_tvl_12j_di_bawah_1_5_keluar_dengan_angka(self):
+    def test_fee_tvl_12j_di_bawah_2_5_keluar_dengan_angka(self):
         row = _fp_row(X, "XRAY", ftvl=6.0)
         short = _fp_row(X, "XRAY", ftvl=1.0)
-        self.assertEqual(pf.exit_reasons(row, short), ["Fee/TVL 12 jam 1,00 % di bawah 1,5 %"])
+        self.assertEqual(pf.exit_reasons(row, short), ["Fee/TVL 12 jam 1,00 % di bawah 2,5 %"])
 
     def test_tidak_ada_di_listing_12j(self):
         self.assertEqual(pf.exit_reasons(_fp_row(X, "XRAY", ftvl=6.0), None), ["tidak ada di listing 12 jam"])
@@ -247,7 +259,7 @@ class ShortRuleReasonTest(unittest.TestCase):
         pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=6.0)]))
         recheck = _recheck([_fp_row(X, "XRAY", ftvl=6.0)], [_fp_row(X, "XRAY", ftvl=1.0)])
         events = pfh.record_summary(state, _result([]), recheck=recheck)
-        self.assertEqual(events[0]["reason"], "Fee/TVL 12 jam 1,00 % di bawah 1,5 %")
+        self.assertEqual(events[0]["reason"], "Fee/TVL 12 jam 1,00 % di bawah 2,5 %")
 
 
 class FetchPoolCheckTest(unittest.TestCase):
@@ -334,6 +346,9 @@ class AlertRunTest(unittest.TestCase):
 
     def setUp(self):
         import importlib.util
+        patcher = mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False)  # tes ini tentang syarat 24 jam
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self._tmp = tempfile.TemporaryDirectory()
         self.state = Path(self._tmp.name) / "pool_flow_state.json"
         spec = importlib.util.spec_from_file_location("alert_cli", ROOT / "scripts" / "pool_flow_alert.py")

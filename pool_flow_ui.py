@@ -51,8 +51,8 @@ def _table_headers() -> list:
 
 # Teks syarat 12 jam mengikuti saklar pf.FLOW_SHORT_RULE_ENABLED (dimatikan sementara, permintaan user, 2026-12-29).
 _JAM_BAND = "24 jam dan 12 jam" if pf.FLOW_SHORT_RULE_ENABLED else "24 jam"
-_FEE_TVL_12J_CAP = " dan ≥ 1,5 % 12 jam" if pf.FLOW_SHORT_RULE_ENABLED else ""
-_FEE_TVL_12J_TAIL = " dan ≥ 1,5 % (12 jam)" if pf.FLOW_SHORT_RULE_ENABLED else ""
+_FEE_TVL_12J_CAP = f" dan ≥ {pf.FLOW_SHORT_MIN_FEE_TVL:g} % 12 jam" if pf.FLOW_SHORT_RULE_ENABLED else ""
+_FEE_TVL_12J_TAIL = f" dan ≥ {pf.FLOW_SHORT_MIN_FEE_TVL:g} % (12 jam)" if pf.FLOW_SHORT_RULE_ENABLED else ""
 
 
 def _filter_caption() -> str:
@@ -92,10 +92,11 @@ def _render_scan_result(result: dict) -> None:
     # Semua tabel di halaman tertutup secara default (permintaan user, 2026-12-31).
     with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=False):
         st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
+        info_12j = "" if pf.FLOW_SHORT_RULE_ENABLED else "kolom 12 jam hanya info, tidak menyaring pool · "
         st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % (24 jam){_FEE_TVL_12J_TAIL} · "
-                    "kolom 12 jam hanya info, tidak menyaring pool · "
+                    f"{info_12j}"
                     f"fee/volume − tarif dasar −0,1 s/d +0,1 ({_JAM_BAND}) · "
-                    f"urut Fee/TVL terbesar dulu*")
+                    f"urut Fee/TVL 24 jam, lalu 12 jam, terbesar dulu*")
         _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
                            accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
 

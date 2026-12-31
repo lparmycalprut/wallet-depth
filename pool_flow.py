@@ -45,10 +45,10 @@ FLOW_SERVER_MIN_FEE_TVL = 1  # fee/TVL 24 jam minimal (%) di filter server (perm
 FLOW_MIN_TVL = 5_000  # USD, inklusif
 FLOW_MIN_FEE_TVL = 5  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-31; sebelumnya 3 sejak 2026-12-13)
 FLOW_SHORT_TIMEFRAME = "12h"  # listing kedua: syarat tambahan FEE PRINTER (permintaan user)
-FLOW_SHORT_MIN_FEE_TVL = 1.5  # % — fee/TVL 12 jam minimal (inklusif), syarat tambahan FEE PRINTER
-# Saklar syarat 12 jam (permintaan user, 2026-12-29): False = FEE PRINTER hanya cek 24 jam, sementara.
-# Kolom 12 jam di tabel tetap tampil sebagai data. Ubah ke True untuk mengaktifkan lagi.
-FLOW_SHORT_RULE_ENABLED = False
+FLOW_SHORT_MIN_FEE_TVL = 2.5  # % — fee/TVL 12 jam minimal (inklusif), syarat tambahan FEE PRINTER (permintaan user, 2026-12-31; sebelumnya 1,5)
+# Saklar syarat 12 jam. True = FEE PRINTER cek fee/TVL 12 jam minimal 2,5 % dan selisih fee/volume 12 jam ±0,1
+# (permintaan user, 2026-12-31; sebelumnya False sejak 2026-12-29).
+FLOW_SHORT_RULE_ENABLED = True
 
 # Peringatan keamanan (label saja, tidak menyaring).
 FLOW_SEC_HOLDERS_BLOCK = 30.0           # % top_holders_pct token dasar, blokir di atas ini
@@ -609,7 +609,7 @@ def short_fee_volume_excess(item: dict):
 def short_fee_printer_ok(item: dict) -> bool:
     """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user), inklusif:
 
-    - fee/TVL 12 jam ≥ 1,5 % (data kosong berarti gugur),
+    - fee/TVL 12 jam ≥ 2,5 % (data kosong berarti gugur),
     - fee/volume − tarif dasar 12 jam antara −0,1 dan +0,1 poin persentase.
     Pool yang tidak ada di listing 12 jam gugur.
     """
@@ -620,6 +620,16 @@ def short_fee_printer_ok(item: dict) -> bool:
     return excess is not None and FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS
 
 
+def fee_printer_sort_key(item: dict):
+    """Urut FEE PRINTER: Fee/TVL 24 jam terbesar dulu, lalu Fee/TVL 12 jam terbesar (pemutus seri).
+
+    Kosong di bawah. Permintaan user (2026-12-31): mencari pool terbaik.
+    """
+    fee_24 = item.get("fee_tvl")
+    fee_12 = short_fee_tvl(item)
+    return (fee_24 is None, -(fee_24 or 0.0), fee_12 is None, -(fee_12 or 0.0))
+
+
 def fee_tvl_desc_key(item: dict):
     """Kunci urut Fee/TVL terbesar dulu. Fee/TVL kosong di bawah (permintaan user, 2026-11-30)."""
     fee_tvl = item.get("fee_tvl")
@@ -627,13 +637,13 @@ def fee_tvl_desc_key(item: dict):
 
 
 def fee_printer_rows(passing: list) -> list:
-    """Pool FEE PRINTER: lolos ``fee_printer_ok`` (24 jam) dan, bila ``FLOW_SHORT_RULE_ENABLED``, ``short_fee_printer_ok`` (12 jam). Urut Fee/TVL 24 jam terbesar dulu.
+    """Pool FEE PRINTER: lolos ``fee_printer_ok`` (24 jam) dan, bila ``FLOW_SHORT_RULE_ENABLED``, ``short_fee_printer_ok`` (12 jam). Urut Fee/TVL 24 jam, lalu 12 jam, terbesar dulu.
 
     Seri: urutan listing (sort stabil).
     """
     rows = [item for item in passing
             if fee_printer_ok(item) and (not FLOW_SHORT_RULE_ENABLED or short_fee_printer_ok(item))]
-    return sorted(rows, key=fee_tvl_desc_key)
+    return sorted(rows, key=fee_printer_sort_key)
 
 
 def summary_rows(result: dict) -> list:

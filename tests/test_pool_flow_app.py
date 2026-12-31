@@ -267,7 +267,8 @@ class SummaryTableColumnsTest(unittest.TestCase):
 
     def test_ringkasan_tanpa_kolom_12_jam_saat_saklar_mati(self):
         import pool_flow_ui as ui
-        html = ui._summary_table_html(pf.summary_rows(_scan_result()))
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False):
+            html = ui._summary_table_html(pf.summary_rows(_scan_result()))
         self.assertNotIn("12 jam", html.split("<thead>", 1)[1].split("</thead>", 1)[0])
 
 
