@@ -5,7 +5,7 @@ FEE PRINTER (permintaan user, 2026-11-24):
 - Listing Meteora pool-discovery, timeframe 24h, kategori top, dengan filter server
   (``flow_server_filter``, curl user) dan dua batas waktu yang dihitung ulang tiap scan.
 - Syarat lokal (sejak 2026-12-24): fee/TVL 24H ≥ 3 % dan fee/volume − tarif dasar antara −0,1 dan +0,1 poin persentase (inklusif).
-  Net deposit hanya data, bukan filter. RINGKASAN hanya memuat FEE PRINTER. SELISIH BESAR (di luar ±0,1) ada di tabel terpisah di halaman.
+  Net deposit hanya data, bukan filter. RINGKASAN di halaman memuat FEE PRINTER dan LAGI TRENDING (sejak 2026-12-31); alert Telegram tetap FEE PRINTER saja. SELISIH BESAR (di luar ±0,1) ada di tabel terpisah di halaman.
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
 - Urutan: Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
 - Alert Telegram (tiap 15 menit): RINGKASAN, atau heartbeat bila tidak ada pool.
@@ -647,6 +647,26 @@ def summary_table_rows(result: dict) -> list:
     Sejak 2026-12-12 SELISIH BESAR dihapus dari RINGKASAN. Alert dan halaman memakai daftar yang sama.
     """
     return [(row, SUMMARY_LABEL) for row in fee_printer_rows(result.get("passing") or [])]
+
+
+TREND_LABEL = "LAGI TRENDING"  # label asal di tabel RINGKASAN halaman (permintaan user, 2026-12-31)
+
+
+def summary_display_rows(result: dict) -> list:
+    """Isi tabel RINGKASAN di halaman: FEE PRINTER (urut Fee/TVL), lalu LAGI TRENDING (urut Fee/TVL).
+
+    Hanya untuk tampilan halaman (permintaan user, 2026-12-31). Alert Telegram (``summary_rows``) dan
+    riwayat RINGKASAN (``summary_table_rows``) TIDAK memuat LAGI TRENDING. LAGI TRENDING hanya ada
+    setelah SCAN ALL manual, jadi alert terjadwal tidak punya datanya.
+    """
+    rows = [(row, SUMMARY_LABEL) for row in fee_printer_rows(result.get("passing") or [])]
+    seen = {row.get("pool") for row, _ in rows}
+    for row in result.get("trending") or []:
+        if row.get("pool") in seen:
+            continue
+        seen.add(row.get("pool"))
+        rows.append((row, TREND_LABEL))
+    return rows
 
 
 def excess_rows(result: dict) -> list:
