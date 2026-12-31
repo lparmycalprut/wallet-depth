@@ -1,5 +1,11 @@
 # Kegiatan
 
+## Keterangan hasil scan dipindah ke paling bawah (2026-12-31, permintaan user)
+
+- Permintaan: detail hasil scan (`Listing N baris · pool dievaluasi … · ditampilkan … · dicatat …`, dan keterangan "Geser tabel ke kanan … Baris kuning = pool teratas") diletakkan paling bawah.
+- `pool_flow_ui._render_scan_result` kini memanggil `_render_scan_details` setelah tabel FEE PRINTER. Peringatan "Listing belum lengkap" tetap di atas, karena itu peringatan.
+- Tes: `test_keterangan_hasil_scan_di_paling_bawah` di `tests/test_pool_flow_app.py`.
+
 ## FEE PRINTER: syarat 12 jam aktif, fee/TVL 12 jam ≥ 2,5 %, urut 24 jam lalu 12 jam (2026-12-31, permintaan user)
 
 - Permintaan: tambah rule FEE PRINTER. Fee/TVL 12 jam minimal 2,5 %. Selisih fee/volume 12 jam dalam ±0,1. Urut Fee/TVL 24 jam terbesar dulu, lalu 12 jam, karena tujuannya mencari pool terbaik.

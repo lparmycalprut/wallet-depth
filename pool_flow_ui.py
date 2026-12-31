@@ -68,24 +68,14 @@ def _render_scan_result(result: dict) -> None:
     import streamlit as st
 
     passing = result.get("passing") or []
-    st.caption(
-        f"Listing {result.get('listing_rows', 0)} baris · pool dievaluasi "
-        f"{result.get('candidates', 0)} · ditampilkan {len(passing)} · "
-        f"dicatat {result.get('scanned_at', '')}"
-        + (f" · {result['listing_errors']} halaman listing gagal"
-           if result.get("listing_errors") else ""))
     if result.get("truncated"):
         st.warning("Listing belum lengkap: pengambilan berhenti sebelum semua halaman "
                    f"terambil (batas {pf.FLOW_MAX_PAGES} halaman atau ada halaman gagal), "
                    "sebagian pool belum terambil.")
     if not passing:
         st.info("Tidak ada pool dari listing.")
+        _render_scan_details(result, passing)
         return
-    st.caption("Geser tabel ke kanan untuk melihat semua kolom. Keamanan: pool dengan mint/freeze "
-               "authority aktif atau top holders > 30 % dibuang; peringatan muncul bila top holders "
-               "> 15 %, dev > 5 %, atau LP keluar lebih besar dari masuk saat TVL < $50K. "
-               "Pool yang data wajibnya kosong dari server tidak ditampilkan. "
-               "Baris kuning = pool teratas (avg volume/menit ÷ TVL terbesar).")
     rows = pf.fee_printer_rows(passing)
     top = pf.most_crowded(result)
     top_pool = top["pool"] if top else None
@@ -99,6 +89,25 @@ def _render_scan_result(result: dict) -> None:
                     f"urut Fee/TVL 24 jam, lalu 12 jam, terbesar dulu*")
         _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
                            accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
+    _render_scan_details(result, passing)
+
+
+def _render_scan_details(result: dict, passing: list) -> None:
+    """Keterangan hasil scan. Diletakkan paling bawah, di bawah semua tabel (permintaan user, 2026-12-31)."""
+    import streamlit as st
+
+    st.caption(
+        f"Listing {result.get('listing_rows', 0)} baris · pool dievaluasi "
+        f"{result.get('candidates', 0)} · ditampilkan {len(passing)} · "
+        f"dicatat {result.get('scanned_at', '')}"
+        + (f" · {result['listing_errors']} halaman listing gagal"
+           if result.get("listing_errors") else ""))
+    if passing:
+        st.caption("Geser tabel ke kanan untuk melihat semua kolom. Keamanan: pool dengan mint/freeze "
+                   "authority aktif atau top holders > 30 % dibuang; peringatan muncul bila top holders "
+                   "> 15 %, dev > 5 %, atau LP keluar lebih besar dari masuk saat TVL < $50K. "
+                   "Pool yang data wajibnya kosong dari server tidak ditampilkan. "
+                   "Baris kuning = pool teratas (avg volume/menit ÷ TVL terbesar).")
 
 
 def _summary_headers() -> list:
