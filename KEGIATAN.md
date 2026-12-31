@@ -1,5 +1,13 @@
 # Kegiatan
 
+## Tabel dropdown tertutup, judul baru, LAGI TRENDING keluar dari RINGKASAN (2026-12-31, permintaan user)
+
+- RINGKASAN: LAGI TRENDING dihapus dari tampilan. Hanya FEE PRINTER. `pool_flow.summary_display_rows` dan `TREND_LABEL` dihapus, serta badge dan tes terkait.
+- Judul tabel SELISIH BESAR di halaman menjadi **SELISIH BESAR 24H** (label expander).
+- Judul tabel LAGI TRENDING di halaman menjadi **LAGI TRENDING Timeframe Kecil** (label expander).
+- Semua tabel di halaman dibungkus `st.expander(..., expanded=False)`: RINGKASAN, SELISIH BESAR 24H, LAGI TRENDING Timeframe Kecil, FEE PRINTER, RIWAYAT RINGKASAN, dan RIWAYAT SCAN MANUAL. FEE PRINTER kembali tertutup, membatalkan `expanded=True` dari 2026-12-31 sebelumnya.
+- Tes: `test_semua_tabel_tertutup_saat_dimuat`, `test_lagi_trending_judul_timeframe_kecil`, dan `test_judul_selisih_besar_terpisah_setelah_ringkasan` di `tests/test_pool_flow_app.py` diubah ke label expander. `SummaryDisplayTest` dihapus.
+
 ## LAGI TRENDING: selisih minimal +0,5 (2026-12-31, permintaan user)
 
 - Permintaan: rubah selisih minimal LAGI TRENDING menjadi +0.5.
@@ -40,7 +48,7 @@
 - Kandidat = pool di SELISIH BESAR (`excess_rows`). Tiap kandidat dicek ulang lewat `fetch_pool_row(pool, timeframe)` dengan `timeframe=30m`, `1h`, dan `4h`. Fee dan volume dihitung dari jendela masing-masing, lalu selisih = fee/volume − tarif dasar.
 - Pool masuk bila selisihnya di ketiga timeframe minimal +0,5 (ketiganya wajib, batas tanpa batas atas). Ambang awalnya +0,1 (ketat); diubah ke +0,25 inklusif atas permintaan user (2026-12-31). Syarat lain sama dengan SELISIH BESAR (TVL, fee/TVL, keamanan, filter server).
 - Asumsi yang belum dikonfirmasi user: "dalam keadaan +" = selisih positif; ketiga timeframe wajib (AND); selisih per jendela.
-- Pool yang data 30m/1h/4h-nya kosong atau gagal diambil tidak ditampilkan dan dihitung di catatan peringatan. Tabel ini tidak masuk alert Telegram. (Sejak 2026-12-31, LAGI TRENDING juga tampil di RINGKASAN halaman; lihat entri di bawah.)
+- Pool yang data 30m/1h/4h-nya kosong atau gagal diambil tidak ditampilkan dan dihitung di catatan peringatan. Tabel ini tidak masuk alert Telegram. (Sempat tampil di RINGKASAN halaman 2026-12-31, lalu dibatalkan hari itu juga; lihat entri paling atas.)
 - `pool_flow.py`: `TREND_TIMEFRAMES`, `TREND_MIN_EXCESS`, `timeframe_excess`, `attach_trending`. `pool_flow_ui.py`: `_trending_table_html`, `_render_trending`. `manual_scan()` memanggil `attach_trending`.
 - Tes: `tests/test_pool_flow_trending.py` (offline).
 - Urutan tabel: Fee/TVL 24 jam terbesar dulu (`fee_tvl_desc_key`), permintaan user 2026-12-31. Sebelumnya urut selisih terkecil di antara ketiga timeframe.

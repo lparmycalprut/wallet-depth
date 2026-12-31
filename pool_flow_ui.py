@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""UI main app: 🏆 Scan ALL (24H) dengan RINGKASAN (FEE PRINTER, plus LAGI TRENDING setelah SCAN ALL) di atas tabel FEE PRINTER, satu tombol SCAN ALL.
+"""UI main app: 🏆 Scan ALL (24H) dengan RINGKASAN (FEE PRINTER) di atas tabel FEE PRINTER, satu tombol SCAN ALL.
 
 Logika ada di ``pool_flow.py``; modul ini hanya menampilkan hasil scan.
 Scan tidak menulis berkas apa pun.
@@ -81,8 +81,8 @@ def _render_scan_result(result: dict) -> None:
     rows = pf.fee_printer_rows(passing)
     top = pf.most_crowded(result)
     top_pool = top["pool"] if top else None
-    # Tabel FEE PRINTER terbuka saat halaman dimuat (permintaan user, 2026-12-31; sebelumnya tertutup sejak 2026-12-13).
-    with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=True):
+    # Semua tabel di halaman tertutup secara default (permintaan user, 2026-12-31).
+    with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=False):
         st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
         st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % (24 jam){_FEE_TVL_12J_TAIL} · "
                     f"fee/volume − tarif dasar −0,1 s/d +0,1 ({_JAM_BAND}) · "
@@ -100,9 +100,6 @@ _SUMMARY_BADGE = {
     # Badge FEE PRINTER: teks hijau tua menyala (iframe tidak memakai CSS app, jadi gaya inline).
     pf.SUMMARY_LABEL: ("background:rgba(59,130,246,.28);color:#14532d;font-weight:800;"
                             "text-shadow:0 0 6px rgba(34,197,94,.85),0 0 14px rgba(22,163,74,.5)"),
-    # Badge LAGI TRENDING: oranye, sama dengan border tabel LAGI TRENDING.
-    pf.TREND_LABEL: ("background:rgba(245,158,11,.25);color:#7c2d12;font-weight:800;"
-                     "text-shadow:0 0 6px rgba(245,158,11,.85)"),
 }
 
 
@@ -132,11 +129,9 @@ def _summary_table_html(entries: list) -> str:
 def _render_summary(result: dict) -> None:
     import streamlit as st
 
-    entries = pf.summary_display_rows(result)
-    st.markdown("**:green[RINGKASAN]**")
+    entries = pf.summary_table_rows(result)
     st.caption(f"Pool FEE PRINTER (fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar −0,1 s/d +0,1 "
-               f"{_JAM_BAND}). LAGI TRENDING (Fee/TVL 24 jam minimal 10 %; selisih fee/volume − tarif dasar minimal +0,5 di 30 menit, 1 jam, "
-               "dan 4 jam; hanya setelah SCAN ALL) ikut tampil dengan label LAGI TRENDING. Satu baris per pool.")
+               f"{_JAM_BAND}). Satu baris per pool.")
     if not entries:
         st.info("Belum ada pool yang memenuhi kriteria ringkasan.")
         return
@@ -173,7 +168,6 @@ def _render_excess(result: dict) -> None:
     import streamlit as st
 
     entries = pf.excess_rows(result)
-    st.markdown("**:red[SELISIH BESAR]**")
     st.caption("Pool dengan fee/volume − tarif dasar di atas +0,1 (hanya selisih positif). Tabel terpisah: "
                "tidak masuk RINGKASAN maupun alert Telegram. Pool yang kena blokir keamanan tidak ditampilkan. "
                "Urut selisih terbesar dulu.")
@@ -216,11 +210,10 @@ def _render_trending(result: dict) -> None:
     import streamlit as st
 
     entries = result.get("trending") or []
-    st.markdown("**:orange[LAGI TRENDING]**")
     st.caption("Pool SELISIH BESAR dengan Fee/TVL 24 jam minimal 10 % dan selisih fee/volume − tarif dasar minimal +0,5 "
                "pada 30 menit, 1 jam, dan 4 jam "
-               "(ketiganya wajib). Syarat lain sama dengan SELISIH BESAR. Tabel terpisah; juga tampil di RINGKASAN "
-               "(label LAGI TRENDING), tapi tidak masuk alert Telegram. Urut Fee/TVL terbesar dulu.")
+               "(ketiganya wajib). Syarat lain sama dengan SELISIH BESAR. Tabel terpisah; tidak masuk RINGKASAN "
+               "maupun alert Telegram. Urut Fee/TVL terbesar dulu.")
     incomplete = result.get("trending_incomplete") or 0
     if incomplete:
         st.warning(f"Data 30 menit, 1 jam, atau 4 jam tidak lengkap untuk {incomplete} pool. "
@@ -266,7 +259,6 @@ def _render_history() -> None:
     import streamlit as st
 
     events = pfh.read_events(limit=50)
-    st.markdown("**:green[RIWAYAT RINGKASAN]**")
     st.caption("Pool yang masuk atau keluar dari RINGKASAN, dicatat tiap scan terjadwal "
                "(50 kejadian terakhir, file pool_flow_history.jsonl). Scan manual di halaman ini tidak mencatat riwayat.")
     if not events:
@@ -528,7 +520,6 @@ def _render_manual_log() -> None:
     import streamlit as st
 
     entries = pfl.read_scan_log(limit=50)
-    st.markdown("**:blue[RIWAYAT SCAN MANUAL]**")
     st.caption("Setiap tekan SCAN ALL dicatat di pool_flow_scan_log.jsonl (50 scan terakhir, terbaru dulu). "
                "Tabel ini hanya catatan; tidak mengubah RINGKASAN dan tidak dikirim ke Telegram.")
     if not entries:
@@ -566,9 +557,16 @@ def render_pool_flow_page() -> None:
         if not result:
             st.info("Belum di-scan. Tekan SCAN ALL.")
         else:
-            _render_summary(result)
-            _render_excess(result)
-            _render_trending(result)
+            # Setiap tabel dibungkus dropdown yang tertutup saat dimuat (permintaan user, 2026-12-31).
+            with st.expander(f"RINGKASAN · {len(pf.summary_table_rows(result))} pool", expanded=False):
+                _render_summary(result)
+            with st.expander(f"SELISIH BESAR 24H · {len(pf.excess_rows(result))} pool", expanded=False):
+                _render_excess(result)
+            with st.expander(f"LAGI TRENDING Timeframe Kecil · {len(result.get('trending') or [])} pool",
+                             expanded=False):
+                _render_trending(result)
             _render_scan_result(result)
-    _render_history()
-    _render_manual_log()
+    with st.expander("RIWAYAT RINGKASAN", expanded=False):
+        _render_history()
+    with st.expander("RIWAYAT SCAN MANUAL", expanded=False):
+        _render_manual_log()
