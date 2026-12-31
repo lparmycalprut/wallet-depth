@@ -1,5 +1,15 @@
 # Kegiatan
 
+## Tabel LAGI TRENDING di timeframe kecil (2026-12-31, permintaan user)
+
+- Permintaan: tabel baru "lagi trending" di bawah SELISIH BESAR, untuk timeframe kecil: 30 menit, 1 jam, dan 4 jam. Selisih fee/volume harus positif dan lebih dari 0,1.
+- Kandidat = pool di SELISIH BESAR (`excess_rows`). Tiap kandidat dicek ulang lewat `fetch_pool_row(pool, timeframe)` dengan `timeframe=30m`, `1h`, dan `4h`. Fee dan volume dihitung dari jendela masing-masing, lalu selisih = fee/volume − tarif dasar.
+- Pool masuk bila selisihnya di ketiga timeframe lebih dari +0,1 (ketiganya wajib, batas tanpa batas atas). Syarat lain sama dengan SELISIH BESAR (TVL, fee/TVL, keamanan, filter server).
+- Asumsi yang belum dikonfirmasi user: "dalam keadaan +" = selisih positif; ketiga timeframe wajib (AND); selisih per jendela.
+- Pool yang data 30m/1h/4h-nya kosong atau gagal diambil tidak ditampilkan dan dihitung di catatan peringatan. Tabel ini tidak masuk RINGKASAN maupun alert Telegram.
+- `pool_flow.py`: `TREND_TIMEFRAMES`, `TREND_MIN_EXCESS`, `timeframe_excess`, `attach_trending`. `pool_flow_ui.py`: `_trending_table_html`, `_render_trending`. `manual_scan()` memanggil `attach_trending`.
+- Tes: `tests/test_pool_flow_trending.py` (offline).
+
 ## Fee/TVL minimal 1 % di filter server (2026-12-31, permintaan user)
 
 - Permintaan: "kita tambahkan fee/tvl minimal 1% untuk scan dari server".
