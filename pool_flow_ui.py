@@ -182,6 +182,53 @@ def _render_excess(result: dict) -> None:
     st.iframe(document, height="content", width="stretch")
 
 
+TREND_HEADERS = ["Token / pool", "Fee tier", "Selisih 30 menit", "Selisih 1 jam", "Selisih 4 jam",
+                 "Selisih 24 jam", "Fee/TVL", "Net deposit", "TVL", "Peringatan keamanan"]
+TREND_BORDER = "rgba(245,158,11,.9)"  # oranye: tabel LAGI TRENDING terpisah (permintaan user, 2026-12-31)
+
+
+def _trending_table_html(entries: list) -> str:
+    """Tabel LAGI TRENDING: selisih fee/volume − tarif dasar di 30 menit, 1 jam, 4 jam, dan 24 jam."""
+    body = []
+    for row in entries:
+        trend = row.get("trend") or {}
+        cells = [
+            _cell_token_html(row),
+            _html.escape(f"{row['fee_tier']:g}%" if row.get("fee_tier") is not None else "—"),
+            _html.escape(pf.fmt_pct2(trend.get("30m"))),
+            _html.escape(pf.fmt_pct2(trend.get("1h"))),
+            _html.escape(pf.fmt_pct2(trend.get("4h"))),
+            _html.escape(pf.fmt_pct2(pf.fee_volume_excess(row))),
+            _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
+            _html.escape(pf.fmt_usd(row.get("net_deposits"))),
+            _html.escape(pf.fmt_usd(row.get("tvl"))),
+            _html.escape("; ".join(row.get("warnings") or []) or "—"),
+        ]
+        body.append((cells, False))
+    return _table_html(TREND_HEADERS, body, TREND_BORDER)
+
+
+def _render_trending(result: dict) -> None:
+    import streamlit as st
+
+    entries = result.get("trending") or []
+    st.markdown("**:orange[LAGI TRENDING]**")
+    st.caption("Pool SELISIH BESAR yang selisih fee/volume − tarif dasar di atas +0,1 pada 30 menit, 1 jam, dan 4 jam "
+               "(ketiganya wajib). Syarat lain sama dengan SELISIH BESAR. Tabel terpisah: tidak masuk RINGKASAN "
+               "maupun alert Telegram. Urut dari selisih terkecil di antara ketiga timeframe, terbesar dulu.")
+    incomplete = result.get("trending_incomplete") or 0
+    if incomplete:
+        st.warning(f"Data 30 menit, 1 jam, atau 4 jam tidak lengkap untuk {incomplete} pool. "
+                   "Pool itu tidak ditampilkan.")
+    if not entries:
+        st.info("Tidak ada pool yang selisihnya di atas +0,1 pada 30 menit, 1 jam, dan 4 jam.")
+        return
+    document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
+                f"<style>{_COPY_CSS}</style></head><body>"
+                f"{_trending_table_html(entries)}{_COPY_SCRIPT}</body></html>")
+    st.iframe(document, height="content", width="stretch")
+
+
 HISTORY_HEADERS = ["Waktu (UTC)", "Kejadian", "Token / pool", "Grup", "Fee/TVL terakhir",
                    "Selisih fee/volume − tarif", "Net deposit", "Alasan"]
 _HISTORY_EVENT_STYLE = {
@@ -417,6 +464,7 @@ def manual_scan() -> dict:
     """Scan manual (tombol SCAN ALL). Hasilnya juga dicatat ke ``pool_flow_scan_log.jsonl`` (permintaan user, 2026-12-29)."""
     result = pf.scan_pools()
     pfl.append_scan_log(result, source="manual")
+    pf.attach_trending(result, pf.fetch_pool_row)  # LAGI TRENDING: cek 30m, 1h, 4h per kandidat SELISIH BESAR
     return result
 
 
@@ -515,6 +563,7 @@ def render_pool_flow_page() -> None:
         else:
             _render_summary(result)
             _render_excess(result)
+            _render_trending(result)
             _render_scan_result(result)
     _render_history()
     _render_manual_log()

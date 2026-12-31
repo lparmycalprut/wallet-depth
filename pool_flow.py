@@ -665,6 +665,54 @@ def excess_rows(result: dict) -> list:
     return sorted(rows, key=lambda item: -fee_volume_excess(item))
 
 
+# Tabel LAGI TRENDING (permintaan user, 2026-12-31): kandidat SELISIH BESAR yang selisihnya juga positif
+# di timeframe kecil. Ketiga timeframe wajib, dan selisihnya harus LEBIH DARI nilai ini (ketat).
+TREND_TIMEFRAMES = ("30m", "1h", "4h")
+TREND_MIN_EXCESS = 0.1  # poin persentase
+
+
+def timeframe_excess(row: dict):
+    """Selisih fee/volume − tarif dasar (poin persentase) dari data satu pool pada timeframe apa pun.
+
+    ``None`` bila volume nol atau kosong, atau tarif dasar tidak ada.
+    """
+    item = {"activity": pool_activity(row), "fee_tier": _num(row.get("fee_pct"))}
+    return fee_volume_excess(item)
+
+
+def attach_trending(result: dict, fetch) -> None:
+    """Isi ``result["trending"]`` (LAGI TRENDING) dan ``result["trending_incomplete"]``.
+
+    Kandidat = baris SELISIH BESAR (``excess_rows``). Tiap kandidat dicek ulang di 30m, 1h, dan 4h lewat
+    ``fetch(pool, timeframe)`` (``fetch_pool_row``). Pool masuk bila selisih di ketiga timeframe > +0,1.
+    Pool yang datanya tidak lengkap (kosong atau gagal diambil) tidak ditampilkan, dan dihitung di
+    ``trending_incomplete``. Urut dari selisih terkecil di antara ketiga timeframe, terbesar dulu.
+    """
+    rows: list = []
+    incomplete = 0
+    for item in excess_rows(result):
+        trend: dict = {}
+        complete = True
+        for timeframe in TREND_TIMEFRAMES:
+            try:
+                row = fetch(item["pool"], timeframe)
+            except Exception:  # noqa: BLE001 — satu pool gagal tidak menghentikan tabel lain
+                row = None
+            excess = timeframe_excess(row) if row else None
+            if excess is None:
+                complete = False
+                break
+            trend[timeframe] = excess
+        if not complete:
+            incomplete += 1
+            continue
+        if all(value > TREND_MIN_EXCESS for value in trend.values()):
+            rows.append({**item, "trend": trend})
+    rows.sort(key=lambda entry: -min(entry["trend"].values()))
+    result["trending"] = rows
+    result["trending_incomplete"] = incomplete
+
+
 def ranked(passing: list) -> list:
     """Pool diurutkan dari avg volume per menit ÷ TVL terbesar (urutan top-pool, sama untuk tabel dan alert)."""
     return sorted(passing, key=sort_key)
