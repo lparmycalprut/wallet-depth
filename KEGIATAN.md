@@ -1,5 +1,12 @@
 # Kegiatan
 
+## LAGI TRENDING: selisih minimal +0,5 (2026-12-31, permintaan user)
+
+- Permintaan: rubah selisih minimal LAGI TRENDING menjadi +0.5.
+- `pool_flow.TREND_MIN_EXCESS` 0,25 → 0,5, inklusif (`>=`). Berlaku di ketiga timeframe 30 menit, 1 jam, 4 jam (AND).
+- Tidak berubah: Fee/TVL 24 jam minimal 10 % (`TREND_MIN_FEE_TVL`), urutan Fee/TVL terbesar dulu, dan FEE PRINTER / SELISIH BESAR.
+- Teks caption dan pesan kosong di `pool_flow_ui.py` diperbarui. Tes `tests/test_pool_flow_trending.py` menyesuaikan nilai contoh dan batas tepat 0,5.
+
 ## FEE PRINTER: Fee/TVL minimal 5 % dan tabel terbuka (2026-12-31, permintaan user)
 
 - Permintaan: tampilkan tabel FEE PRINTER di app juga (dibuka secara default), dan ubah minimal Fee/TVL menjadi 5 %.
@@ -31,7 +38,7 @@
 
 - Permintaan: tabel baru "lagi trending" di bawah SELISIH BESAR, untuk timeframe kecil: 30 menit, 1 jam, dan 4 jam. Selisih fee/volume harus positif dan lebih dari 0,1.
 - Kandidat = pool di SELISIH BESAR (`excess_rows`). Tiap kandidat dicek ulang lewat `fetch_pool_row(pool, timeframe)` dengan `timeframe=30m`, `1h`, dan `4h`. Fee dan volume dihitung dari jendela masing-masing, lalu selisih = fee/volume − tarif dasar.
-- Pool masuk bila selisihnya di ketiga timeframe minimal +0,25 (ketiganya wajib, batas tanpa batas atas). Ambang awalnya +0,1 (ketat); diubah ke +0,25 inklusif atas permintaan user (2026-12-31). Syarat lain sama dengan SELISIH BESAR (TVL, fee/TVL, keamanan, filter server).
+- Pool masuk bila selisihnya di ketiga timeframe minimal +0,5 (ketiganya wajib, batas tanpa batas atas). Ambang awalnya +0,1 (ketat); diubah ke +0,25 inklusif atas permintaan user (2026-12-31). Syarat lain sama dengan SELISIH BESAR (TVL, fee/TVL, keamanan, filter server).
 - Asumsi yang belum dikonfirmasi user: "dalam keadaan +" = selisih positif; ketiga timeframe wajib (AND); selisih per jendela.
 - Pool yang data 30m/1h/4h-nya kosong atau gagal diambil tidak ditampilkan dan dihitung di catatan peringatan. Tabel ini tidak masuk alert Telegram. (Sejak 2026-12-31, LAGI TRENDING juga tampil di RINGKASAN halaman; lihat entri di bawah.)
 - `pool_flow.py`: `TREND_TIMEFRAMES`, `TREND_MIN_EXCESS`, `timeframe_excess`, `attach_trending`. `pool_flow_ui.py`: `_trending_table_html`, `_render_trending`. `manual_scan()` memanggil `attach_trending`.

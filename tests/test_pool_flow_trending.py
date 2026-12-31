@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tabel LAGI TRENDING (permintaan user, 2026-12-31): kandidat SELISIH BESAR dengan selisih minimal +0,25
+"""Tabel LAGI TRENDING (permintaan user, 2026-12-31): kandidat SELISIH BESAR dengan selisih minimal +0,5
 di 30 menit, 1 jam, dan 4 jam (ketiganya wajib). Offline: data timeframe lewat fungsi tiruan."""
 import sys
 import unittest
@@ -62,22 +62,22 @@ class TimeframeExcessTest(unittest.TestCase):
 
 
 class TrendingRuleTest(unittest.TestCase):
-    def test_tiga_timeframe_minimal_0_25_masuk(self):
+    def test_tiga_timeframe_minimal_0_5_masuk(self):
         result = _result([_pool(A, "AAA", 0.5)])
-        table = _all_tf(A, 0.3, 0.3, 0.4)
+        table = _all_tf(A, 0.6, 0.6, 0.7)
         pf.attach_trending(result, _fetcher(table))
         self.assertEqual([r["symbol"] for r in result["trending"]], ["AAA"])
-        self.assertEqual(result["trending"][0]["trend"], {"30m": 0.3, "1h": 0.3, "4h": 0.4})
+        self.assertEqual(result["trending"][0]["trend"], {"30m": 0.6, "1h": 0.6, "4h": 0.7})
         self.assertEqual(result["trending_incomplete"], 0)
 
-    def test_tepat_0_25_masuk_inklusif(self):
+    def test_tepat_0_5_masuk_inklusif(self):
         result = _result([_pool(A, "AAA", 0.5)])
-        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.25)))  # 4 jam tepat +0,25: masuk
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.6, 0.6, 0.5)))  # 4 jam tepat +0,5: masuk
         self.assertEqual([r["symbol"] for r in result["trending"]], ["AAA"])
 
-    def test_di_bawah_0_25_gugur(self):
+    def test_di_bawah_0_5_gugur(self):
         result = _result([_pool(A, "AAA", 0.5)])
-        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.24)))  # 4 jam +0,24: gugur
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.6, 0.6, 0.49)))  # 4 jam +0,49: gugur
         self.assertEqual(result["trending"], [])
 
     def test_satu_timeframe_di_bawah_ambang_gugur(self):
@@ -92,7 +92,7 @@ class TrendingRuleTest(unittest.TestCase):
 
     def test_data_timeframe_kosong_dihitung_tidak_lengkap(self):
         result = _result([_pool(A, "AAA", 0.5)])
-        table = _all_tf(A, 0.3, 0.3, 0.4)
+        table = _all_tf(A, 0.6, 0.6, 0.7)
         del table[(A, "30m")]  # server tidak punya data 30 menit
         pf.attach_trending(result, _fetcher(table))
         self.assertEqual(result["trending"], [])
@@ -100,7 +100,7 @@ class TrendingRuleTest(unittest.TestCase):
 
     def test_error_ambil_data_dihitung_tidak_lengkap_dan_pool_lain_tetap_tampil(self):
         result = _result([_pool(A, "AAA", 0.5), _pool(B, "BBB", 0.5)])
-        table = {**_all_tf(B, 0.3, 0.3, 0.4)}  # A tidak ada datanya
+        table = {**_all_tf(B, 0.6, 0.6, 0.7)}  # A tidak ada datanya
         pf.attach_trending(result, _fetcher(table, fail={(A, "1h")}))
         self.assertEqual([r["symbol"] for r in result["trending"]], ["BBB"])
         self.assertEqual(result["trending_incomplete"], 1)
@@ -108,10 +108,10 @@ class TrendingRuleTest(unittest.TestCase):
 
 class TrendingCandidateTest(unittest.TestCase):
     def test_kandidat_hanya_selisih_besar_24_jam(self):
-        """Pool dengan selisih 24 jam di bawah +0,25 tidak masuk kandidat, jadi tidak diambil datanya."""
+        """Pool dengan selisih 24 jam di bawah +0,5 tidak masuk kandidat, jadi tidak diambil datanya."""
         result = _result([_pool(A, "AAA", 0.05), _pool(B, "BBB", 0.5)])
         calls = []
-        pf.attach_trending(result, _fetcher(_all_tf(B, 0.3, 0.3, 0.4), calls=calls))
+        pf.attach_trending(result, _fetcher(_all_tf(B, 0.6, 0.6, 0.7), calls=calls))
         self.assertEqual({pool for pool, _ in calls}, {B})
         self.assertEqual(sorted(tf for _, tf in calls[:3]), ["1h", "30m", "4h"])
         self.assertEqual([r["symbol"] for r in result["trending"]], ["BBB"])
@@ -119,13 +119,13 @@ class TrendingCandidateTest(unittest.TestCase):
     def test_pool_diblokir_keamanan_tidak_dicek(self):
         result = _result([_pool(A, "AAA", 0.5, mint_authority=True), _pool(B, "BBB", 0.5)])
         calls = []
-        pf.attach_trending(result, _fetcher(_all_tf(B, 0.3, 0.3, 0.4), calls=calls))
+        pf.attach_trending(result, _fetcher(_all_tf(B, 0.6, 0.6, 0.7), calls=calls))
         self.assertEqual({pool for pool, _ in calls}, {B})
 
     def test_timeframe_diambil_persis_30m_1h_4h(self):
         result = _result([_pool(A, "AAA", 0.5)])
         calls = []
-        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.4), calls=calls))
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.6, 0.6, 0.7), calls=calls))
         self.assertEqual(calls, [(A, "30m"), (A, "1h"), (A, "4h")])
         self.assertEqual(pf.TREND_TIMEFRAMES, ("30m", "1h", "4h"))
 
@@ -134,7 +134,7 @@ class TrendingOrderTest(unittest.TestCase):
     def test_urut_selisih_terkecil_dari_ketiga_timeframe(self):
         result = _result([_pool(A, "AAA", 0.5, fee_tvl=12.0), _pool(B, "BBB", 0.9, fee_tvl=15.0),
                           _pool(C, "CCC", 0.6, fee_tvl=11.0)])
-        table = {**_all_tf(A, 0.3, 0.3, 0.4), **_all_tf(B, 0.9, 0.8, 0.7), **_all_tf(C, 0.5, 0.6, 0.25)}
+        table = {**_all_tf(A, 0.6, 0.6, 0.7), **_all_tf(B, 0.9, 0.8, 0.7), **_all_tf(C, 0.5, 0.6, 0.5)}
         pf.attach_trending(result, _fetcher(table))
         # Urut Fee/TVL 24 jam terbesar dulu (bukan selisih): B = 15 %, A = 12 %, C = 11 %
         self.assertEqual([r["symbol"] for r in result["trending"]], ["BBB", "AAA", "CCC"])
@@ -144,7 +144,7 @@ class TrendingTableTest(unittest.TestCase):
     def test_tabel_memuat_kolom_tiga_timeframe(self):
         import pool_flow_ui as ui
         result = _result([_pool(A, "AAA", 0.5)])
-        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.4)))
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.6, 0.6, 0.7)))
         html = ui._trending_table_html(result["trending"])
         header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
         for title in ("Selisih 30 menit", "Selisih 1 jam", "Selisih 4 jam", "Selisih 24 jam"):
@@ -155,7 +155,7 @@ class TrendingTableTest(unittest.TestCase):
         """LAGI TRENDING tidak mengubah ringkasan FEE PRINTER dan tidak masuk alert."""
         result = _result([_pool(A, "AAA", 0.5)])
         before = [r["symbol"] for r in pf.summary_rows(result)]
-        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.4)))
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.6, 0.6, 0.7)))
         self.assertEqual([r["symbol"] for r in pf.summary_rows(result)], before)
 
 
@@ -165,21 +165,21 @@ class TrendingFeeTvlTest(unittest.TestCase):
     def test_fee_tvl_di_bawah_10_gugur_tanpa_ambil_data(self):
         result = _result([_pool(A, "AAA", 0.5, fee_tvl=9.9)])
         calls = []
-        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.4), calls=calls))
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.6, 0.6, 0.7), calls=calls))
         self.assertEqual(result["trending"], [])
         self.assertEqual(calls, [])  # tidak memakan permintaan API untuk timeframe
         self.assertEqual(result["trending_incomplete"], 0)
 
     def test_fee_tvl_tepat_10_masuk_inklusif(self):
         result = _result([_pool(A, "AAA", 0.5, fee_tvl=10.0)])
-        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.4)))
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.6, 0.6, 0.7)))
         self.assertEqual([r["symbol"] for r in result["trending"]], ["AAA"])
 
     def test_fee_tvl_kosong_gugur(self):
         row = _pool(A, "AAA", 0.5)
         row["fee_tvl_ratio"] = None
         result = _result([row])
-        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.4)))
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.6, 0.6, 0.7)))
         self.assertEqual(result["trending"], [])
 
 
@@ -192,7 +192,7 @@ class SummaryDisplayTest(unittest.TestCase):
     def _scan_with_trend(self):
         result = _result([_pool(self.D, "DDD", 0.0), _pool(A, "AAA", 0.5, fee_tvl=12.0),
                           _pool(B, "BBB", 0.5, fee_tvl=15.0)])
-        table = {**_all_tf(A, 0.3, 0.3, 0.4), **_all_tf(B, 0.1, 0.3, 0.4)}  # B gugur di 30 menit
+        table = {**_all_tf(A, 0.6, 0.6, 0.7), **_all_tf(B, 0.1, 0.6, 0.7)}  # B gugur di 30 menit
         pf.attach_trending(result, _fetcher(table))
         return result
 
