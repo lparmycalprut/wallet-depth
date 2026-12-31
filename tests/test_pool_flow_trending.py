@@ -159,5 +159,44 @@ class TrendingTableTest(unittest.TestCase):
         self.assertEqual([r["symbol"] for r in pf.summary_rows(result)], before)
 
 
+class SummaryDisplayTest(unittest.TestCase):
+    """LAGI TRENDING tampil di tabel RINGKASAN halaman (permintaan user, 2026-12-31), dengan label sendiri.
+    Alert Telegram dan riwayat RINGKASAN tidak berubah."""
+
+    D = "D" * 44  # pool FEE PRINTER: selisih 0,0 (di dalam band ±0,1)
+
+    def _scan_with_trend(self):
+        result = _result([_pool(self.D, "DDD", 0.0), _pool(A, "AAA", 0.5, fee_tvl=12.0),
+                          _pool(B, "BBB", 0.5, fee_tvl=5.0)])
+        table = {**_all_tf(A, 0.3, 0.3, 0.4), **_all_tf(B, 0.1, 0.3, 0.4)}  # B gugur di 30 menit
+        pf.attach_trending(result, _fetcher(table))
+        return result
+
+    def test_fee_printer_dulu_lalu_lagi_trending_dengan_label(self):
+        rows = pf.summary_display_rows(self._scan_with_trend())
+        self.assertEqual([(r["symbol"], label) for r, label in rows],
+                         [("DDD", "FEE PRINTER"), ("AAA", "LAGI TRENDING")])
+
+    def test_telegram_dan_riwayat_tidak_memuat_lagi_trending(self):
+        result = self._scan_with_trend()
+        self.assertEqual([r["symbol"] for r, _ in pf.summary_rows(result)], ["DDD"])
+        self.assertEqual([r["symbol"] for r, _ in pf.summary_table_rows(result)], ["DDD"])
+
+    def test_tanpa_scan_manual_tidak_ada_lagi_trending(self):
+        result = _result([_pool(self.D, "DDD", 0.0)])
+        self.assertEqual([label for _, label in pf.summary_display_rows(result)], ["FEE PRINTER"])
+
+    def test_pool_ganda_hanya_tampil_sekali(self):
+        result = self._scan_with_trend()
+        result["trending"].append(dict(result["trending"][0]))
+        self.assertEqual(len(pf.summary_display_rows(result)), 2)
+
+    def test_badge_lagi_trending_di_html_ringkasan(self):
+        import pool_flow_ui as ui
+        html = ui._summary_table_html(pf.summary_display_rows(self._scan_with_trend()))
+        self.assertIn("LAGI TRENDING", html)
+        self.assertIn("FEE PRINTER", html)
+
+
 if __name__ == "__main__":
     unittest.main()

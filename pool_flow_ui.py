@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""UI main app: 🏆 Scan ALL (24H) dengan RINGKASAN (pool FEE PRINTER) di atas tabel FEE PRINTER, satu tombol SCAN ALL.
+"""UI main app: 🏆 Scan ALL (24H) dengan RINGKASAN (FEE PRINTER, plus LAGI TRENDING setelah SCAN ALL) di atas tabel FEE PRINTER, satu tombol SCAN ALL.
 
 Logika ada di ``pool_flow.py``; modul ini hanya menampilkan hasil scan.
 Scan tidak menulis berkas apa pun.
@@ -100,6 +100,9 @@ _SUMMARY_BADGE = {
     # Badge FEE PRINTER: teks hijau tua menyala (iframe tidak memakai CSS app, jadi gaya inline).
     pf.SUMMARY_LABEL: ("background:rgba(59,130,246,.28);color:#14532d;font-weight:800;"
                             "text-shadow:0 0 6px rgba(34,197,94,.85),0 0 14px rgba(22,163,74,.5)"),
+    # Badge LAGI TRENDING: oranye, sama dengan border tabel LAGI TRENDING.
+    pf.TREND_LABEL: ("background:rgba(245,158,11,.25);color:#7c2d12;font-weight:800;"
+                     "text-shadow:0 0 6px rgba(245,158,11,.85)"),
 }
 
 
@@ -129,10 +132,11 @@ def _summary_table_html(entries: list) -> str:
 def _render_summary(result: dict) -> None:
     import streamlit as st
 
-    entries = pf.summary_table_rows(result)
+    entries = pf.summary_display_rows(result)
     st.markdown("**:green[RINGKASAN]**")
     st.caption(f"Pool FEE PRINTER (fee/TVL ≥ 3 % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar −0,1 s/d +0,1 "
-               f"{_JAM_BAND}). Satu baris per pool.")
+               f"{_JAM_BAND}). LAGI TRENDING (selisih fee/volume − tarif dasar minimal +0,25 di 30 menit, 1 jam, "
+               "dan 4 jam; hanya setelah SCAN ALL) ikut tampil dengan label LAGI TRENDING. Satu baris per pool.")
     if not entries:
         st.info("Belum ada pool yang memenuhi kriteria ringkasan.")
         return
@@ -214,8 +218,8 @@ def _render_trending(result: dict) -> None:
     entries = result.get("trending") or []
     st.markdown("**:orange[LAGI TRENDING]**")
     st.caption("Pool SELISIH BESAR yang selisih fee/volume − tarif dasar minimal +0,25 pada 30 menit, 1 jam, dan 4 jam "
-               "(ketiganya wajib). Syarat lain sama dengan SELISIH BESAR. Tabel terpisah: tidak masuk RINGKASAN "
-               "maupun alert Telegram. Urut Fee/TVL terbesar dulu.")
+               "(ketiganya wajib). Syarat lain sama dengan SELISIH BESAR. Tabel terpisah; juga tampil di RINGKASAN "
+               "(label LAGI TRENDING), tapi tidak masuk alert Telegram. Urut Fee/TVL terbesar dulu.")
     incomplete = result.get("trending_incomplete") or 0
     if incomplete:
         st.warning(f"Data 30 menit, 1 jam, atau 4 jam tidak lengkap untuk {incomplete} pool. "
