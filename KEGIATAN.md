@@ -1,5 +1,13 @@
 # Kegiatan
 
+## Tabel FEE PRINTER: kolom 12 jam sebagai info (2026-12-31, permintaan user)
+
+- Tabel FEE PRINTER menampilkan dua kolom: `Fee/TVL 12 jam` dan `Selisih fee/vol 12 jam` (selisih fee/volume 12 jam − tarif dasar). Ditampilkan selalu, sebagai info.
+- Kolom ini tidak menyaring pool. Aturan 12 jam tetap dimatikan (`FLOW_SHORT_RULE_ENABLED = False`).
+- Data 12 jam berasal dari listing 12 jam yang sudah diambil saat scan. Pool yang tidak ada di listing 12 jam tampil `—`.
+- RINGKASAN tidak berubah: kolom 12 jam di sana tetap mengikuti saklar.
+- Tes: `FeePrinterShortInfoTest` di `tests/test_pool_flow_app.py`. Pytest penuh 835 lolos.
+
 ## RINGKASAN tidak dibuat dropdown (2026-12-31, permintaan user)
 
 - RINGKASAN kembali menjadi tabel biasa dengan judul `RINGKASAN`, tidak di dalam expander. Dikecualikan dari aturan dropdown tertutup di entri sebelumnya.

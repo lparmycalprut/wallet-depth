@@ -370,5 +370,33 @@ class FeePrinter12hTableUiTest(unittest.TestCase):
         self.assertIn(">" + pf.fmt_pct2(pf.short_fee_tvl(item)) + "</td>", body)
 
 
+class FeePrinterShortInfoTest(unittest.TestCase):
+    """Permintaan user (2026-12-31): tabel FEE PRINTER memuat kolom Fee/TVL 12 jam dan selisih fee/volume 12 jam
+    sebagai info, tanpa saklar 12 jam menyala. Kolom ini tidak menyaring pool."""
+
+    def test_header_12_jam_tampil_tanpa_saklar(self):
+        import pool_flow_ui as ui
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False):
+            html = ui._fee_printer_table_html(pf.fee_printer_rows(_scan_result()["passing"]))
+        header = html.split("<thead>", 1)[1].split("</thead>", 1)[0]
+        self.assertIn("Fee/TVL 12 jam", header)
+        self.assertIn("Selisih fee/vol 12 jam", header)
+        self.assertLess(header.index(">Fee/TVL</th>"), header.index(">Fee/TVL 12 jam</th>"))
+
+    def test_ringkasan_tetap_tanpa_kolom_12_jam_saat_saklar_mati(self):
+        import pool_flow_ui as ui
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False):
+            html = ui._summary_table_html(pf.summary_rows(_scan_result()))
+        self.assertNotIn("12 jam", html.split("<thead>", 1)[1].split("</thead>", 1)[0])
+
+    def test_pool_tanpa_listing_12_jam_tampil_strip(self):
+        import pool_flow_ui as ui
+        rows = pf.fee_printer_rows(_scan_result()["passing"])
+        row = dict(rows[0])
+        row["short"] = None
+        cells = ui._fp_short_cells(row)
+        self.assertEqual(cells, ["—", "—"])
+
+
 if __name__ == "__main__":
     unittest.main()
