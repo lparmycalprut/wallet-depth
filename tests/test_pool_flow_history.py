@@ -97,7 +97,7 @@ class RecordSummaryTest(unittest.TestCase):
         events = pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=2.5)]),
                                     recheck=_recheck([_fp_row(X, "XRAY", ftvl=2.5)]))
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
-        self.assertEqual(events[0]["reason"], "Fee/TVL 24 jam 2,50 % di bawah 3 %")
+        self.assertEqual(events[0]["reason"], "Fee/TVL 24 jam 2,50 % di bawah 5 %")
 
     def test_keamanan_keluar_dengan_alasan(self):
         state = pf.empty_state()
@@ -179,7 +179,7 @@ class ExitReasonTest(unittest.TestCase):
         row["fee"] = 1_587.5184008025476
         row["token_x"].update({"has_mint_authority": False, "has_freeze_authority": False,
                                "top_holders_pct": 24.40911033674453, "dev_balance_pct": 0.3200694489148792})
-        self.assertEqual(pf.exit_reasons(row), ["Fee/TVL 24 jam 2,72 % di bawah 3 %"])
+        self.assertEqual(pf.exit_reasons(row), ["Fee/TVL 24 jam 2,72 % di bawah 5 %"])
 
     def test_tvl_di_bawah_5000(self):
         row = _fp_row(X, "XRAY", ftvl=6.0)
@@ -209,7 +209,7 @@ class ExitReasonTest(unittest.TestCase):
     def test_beberapa_penyebab_digabung_urut_tetap(self):
         row = _fp_row(X, "XRAY", ftvl=2.0)
         row["tvl"] = 4_000.0
-        self.assertEqual(pf.exit_reasons(row), ["TVL $4.000 di bawah $5.000", "Fee/TVL 24 jam 2,00 % di bawah 3 %"])
+        self.assertEqual(pf.exit_reasons(row), ["TVL $4.000 di bawah $5.000", "Fee/TVL 24 jam 2,00 % di bawah 5 %"])
 
     def test_pool_tanpa_syarat_gagal(self):
         self.assertEqual(pf.exit_reasons(_fp_row(X, "XRAY", ftvl=6.0)), [])
@@ -353,13 +353,13 @@ class AlertRunTest(unittest.TestCase):
 
     def test_pool_keluar_tercatat_di_riwayat_walau_ringkasan_kosong(self):
         self._run([_fp_row(X, "XRAY", ftvl=6.5)])  # baseline + FEE PRINTER
-        gone = _fp_row(X, "XRAY", ftvl=2.0)  # cek ulang: fee/TVL sudah di bawah 3 %
+        gone = _fp_row(X, "XRAY", ftvl=2.0)  # cek ulang: fee/TVL sudah di bawah 5 %
         code, sender = self._run([], recheck_rows=[gone])  # RINGKASAN kosong → heartbeat, tetap catat keluar
         self.assertEqual(code, 0)
         self.assertIn("Pool Flow cron jalan", sender.call_args[0][0])
         events = pfh.read_events(self.state.with_name(pfh.HISTORY_PATH.name))
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
-        self.assertEqual(events[0]["reason"], "Fee/TVL 24 jam 2,00 % di bawah 3 %")
+        self.assertEqual(events[0]["reason"], "Fee/TVL 24 jam 2,00 % di bawah 5 %")
         self.assertEqual(pf.load_state(self.state)["summary_snapshot"], {})
 
     def test_heartbeat_tanpa_perubahan_tidak_menulis_riwayat(self):
