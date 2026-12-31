@@ -32,6 +32,7 @@ CURL_USER_FILTER = (
     "&&base_token_created_at<=1798634286071"
     "&&base_token_holders>=1500"
     "&&fee_pct>=0.5"
+    "&&fee_tvl_ratio>=1"  # permintaan user 2026-12-31: fee/TVL 1 % di filter server
 )
 
 
@@ -476,8 +477,10 @@ class ServerFilterTest(unittest.TestCase):
         self.assertNotIn("page", params)
         self.assertTrue(params["filter_by"].startswith(
             "base_token_has_critical_warnings=false"))
-        self.assertNotIn("tvl", params["filter_by"])  # TVL tidak dipakai sebagai filter server (2026-12-30)
-        self.assertNotIn("fee_tvl_ratio", params["filter_by"])  # fee/TVL dicek di kode (2026-12-31)
+        self.assertNotIn("&&tvl>=", params["filter_by"])  # TVL tidak dipakai sebagai filter server (2026-12-30)
+        self.assertNotIn("active_tvl", params["filter_by"])
+        self.assertIn("&&fee_tvl_ratio>=1", params["filter_by"])  # fee/TVL 1 % di server (2026-12-31)
+        self.assertNotIn("fee_tvl_ratio>=3", params["filter_by"])  # syarat lokal 3 % tidak di server
 
 
 class ScanTest(unittest.TestCase):
@@ -908,11 +911,12 @@ class FeePrinter12hTest(unittest.TestCase):
         self.assertNotIn("timeframe", calls[0])  # listing 24 jam: default
         self.assertEqual(calls[1]["timeframe"], "12h")
         self.assertEqual(calls[0]["server_filter"], calls[1]["server_filter"])  # filter server sama, beda timeframe
-        self.assertNotIn("fee_tvl_ratio", calls[0]["server_filter"])
+        self.assertIn("&&fee_tvl_ratio>=1", calls[0]["server_filter"])
 
-    def test_filter_server_12j_tanpa_fee_tvl(self):
+    def test_filter_server_12j_fee_tvl_1(self):
         text = pf.flow_server_filter(1_800_000_000_000)
-        self.assertNotIn("fee_tvl_ratio", text)
+        self.assertIn("&&fee_tvl_ratio>=1", text)
+        self.assertNotIn("fee_tvl_ratio>=3", text)
         self.assertNotIn("market_cap", text)
 
     def test_listing_12j_gagal_ikut_dilaporkan(self):

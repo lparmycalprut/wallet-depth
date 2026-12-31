@@ -10,7 +10,7 @@ Aturan di sini mengikuti permintaan user 2026-11-24. Kalau kode berubah, perbaru
 Listing 24H adalah dasar tabel. Listing 12H (`timeframe=12h`, filter yang sama) ikut diambil. Syarat 12 jam saat ini dimatikan (`pool_flow.FLOW_SHORT_RULE_ENABLED = False`, permintaan user 2026-12-29). Pool dicocokkan per alamat pool.
 
 ```bash
-curl -s "https://pool-discovery-api.datapi.meteora.ag/pools?page_size=50&sort_by=fee_active_tvl_ratio%3Adesc&timeframe=24h&category=all&filter_by=base_token_has_critical_warnings%3Dfalse%26%26quote_token_has_critical_warnings%3Dfalse%26%26base_token_has_high_supply_concentration%3Dfalse%26%26base_token_has_high_single_ownership%3Dfalse%26%26pool_type%3Ddlmm%26%26base_token_created_at%3C%3D<NOW_MS>%26%26base_token_holders%3E%3D1500%26%26fee_pct%3E%3D0.5"
+curl -s "https://pool-discovery-api.datapi.meteora.ag/pools?page_size=50&sort_by=fee_active_tvl_ratio%3Adesc&timeframe=24h&category=all&filter_by=base_token_has_critical_warnings%3Dfalse%26%26quote_token_has_critical_warnings%3Dfalse%26%26base_token_has_high_supply_concentration%3Dfalse%26%26base_token_has_high_single_ownership%3Dfalse%26%26pool_type%3Ddlmm%26%26base_token_created_at%3C%3D<NOW_MS>%26%26base_token_holders%3E%3D1500%26%26fee_pct%3E%3D0.5%26%26fee_tvl_ratio%3E%3D1"
 ```
 
 - `<NOW_MS>` = waktu sekarang dalam milidetik. Curl user berisi nilai tetap (`1798634286071`, dibuat 2026-12-31).
@@ -31,8 +31,9 @@ Arti setiap syarat filter server:
 - `base_token_created_at<=NOW`: token sudah dibuat.
 - `base_token_holders>=1500`: holder token dasar minimal 1.500.
 - `fee_pct>=0.5`: fee tier pool minimal 0,5 %.
+- `fee_tvl_ratio>=1`: fee/TVL 24 jam minimal 1 % di server (permintaan user, 2026-12-31). Ini lebih longgar dari syarat lokal FEE PRINTER 3 %, yang tetap dicek di kode.
 
-Yang **tidak** difilter di server (2026-12-31, curl user). Dicek di kode:
+Yang **tidak** difilter di server. Dicek di kode:
 - Fee/TVL 24 jam ≥ 3 %: syarat lokal FEE PRINTER (`pool_flow.FLOW_MIN_FEE_TVL`).
 - TVL ≥ $5.000: syarat lokal (`pool_flow.FLOW_MIN_TVL`, inklusif, 2026-12-30).
 - Market cap, umur pool, dan TVL aktif: tidak dicek.

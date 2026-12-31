@@ -1,5 +1,12 @@
 # Kegiatan
 
+## Fee/TVL minimal 1 % di filter server (2026-12-31, permintaan user)
+
+- Permintaan: "kita tambahkan fee/tvl minimal 1% untuk scan dari server".
+- `pool_flow.FLOW_SERVER_MIN_FEE_TVL` = 1, ditambahkan sebagai `&&fee_tvl_ratio>=1` di `flow_server_filter`. Berlaku untuk listing 24 jam dan 12 jam.
+- Syarat lokal tidak berubah: FEE PRINTER tetap fee/TVL 24 jam ≥ 3 % (`FLOW_MIN_FEE_TVL`). Pool dengan fee/TVL 1–3 % sekarang sampai ke kode dan gugur di sana, dengan alasan `Fee/TVL 24 jam … di bawah 3 %`.
+- Tes `CURL_USER_FILTER` dan tes listing diperbarui. Pytest 811 lolos.
+
 ## Filter server baru dari curl user, alasan keluar dicek ulang (2026-12-31, permintaan user)
 
 - Curl baru (2026-12-31) menjadi filter server: `base_token_has_critical_warnings=false`, `quote_token_has_critical_warnings=false`, konsentrasi supply dan kepemilikan tunggal `false`, `pool_type=dlmm`, `base_token_created_at<=NOW`, `base_token_holders>=1500`, `fee_pct>=0.5`. Urut `sort_by=fee_active_tvl_ratio:desc`, `category=all`, `timeframe=24h`.

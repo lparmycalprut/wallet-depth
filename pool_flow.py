@@ -39,6 +39,7 @@ FLOW_MIN_FEE_VOLUME_EXCESS = -0.1  # poin persentase — fee/volume − tarif da
 # Filter server (curl user, 2026-12-31). Batas waktu token dihitung ulang tiap scan (lihat flow_server_filter).
 FLOW_SERVER_MIN_HOLDERS = 1_500  # holder token base
 FLOW_SERVER_MIN_FEE_PCT = 0.5  # fee tier pool (%)
+FLOW_SERVER_MIN_FEE_TVL = 1  # fee/TVL 24 jam minimal (%) di filter server (permintaan user, 2026-12-31); lebih longgar dari syarat lokal
 # Syarat lokal, bukan filter server. Fee/TVL dan TVL dicek di kode, jadi alasan keluar bisa dibaca dari data pool.
 # TVL minimal (permintaan user, 2026-12-30). Pool di bawah ini disembunyikan.
 FLOW_MIN_TVL = 5_000  # USD, inklusif
@@ -162,7 +163,8 @@ def flow_server_filter(now_ms: float | None = None) -> str:
 
     Batas waktu token di curl user adalah nilai tetap saat curl dibuat. Di sini dihitung ulang tiap scan:
     token dibuat ≤ sekarang. Tanpa ini, token baru tidak pernah masuk listing.
-    Fee/TVL, TVL, dan market cap tidak lagi difilter di server (dicek di kode).
+    Fee/TVL minimal 1 % ikut difilter di server (permintaan user, 2026-12-31). Syarat lokal fee/TVL 3 %,
+    TVL, dan market cap tetap dicek di kode.
     """
     now = int(now_ms if now_ms is not None else time.time() * 1000)
     return (
@@ -174,6 +176,7 @@ def flow_server_filter(now_ms: float | None = None) -> str:
         f"&&base_token_created_at<={now}"
         f"&&base_token_holders>={FLOW_SERVER_MIN_HOLDERS}"
         f"&&fee_pct>={FLOW_SERVER_MIN_FEE_PCT:g}"
+        f"&&fee_tvl_ratio>={FLOW_SERVER_MIN_FEE_TVL:g}"
     )
 
 
