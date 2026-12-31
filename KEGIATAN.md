@@ -1,5 +1,13 @@
 # Kegiatan
 
+## LAGI TRENDING: filter Fee/TVL minimal 10 % (2026-12-31, permintaan user)
+
+- Permintaan: tambahkan filter untuk lagi trending, minimal Fee/TVL 10 %.
+- `pool_flow.TREND_MIN_FEE_TVL = 10.0`, inklusif. Dibaca dari Fee/TVL 24 jam pool (kolom Fee/TVL di tabel), dicek di `attach_trending` sebelum data 30m/1h/4h diambil, jadi tidak menambah permintaan API untuk pool yang gugur.
+- Berlaku hanya untuk LAGI TRENDING (tabel halaman dan tampilan di RINGKASAN). FEE PRINTER, SELISIH BESAR, dan alert tidak berubah.
+- Pool dengan Fee/TVL kosong ikut gugur. Pool yang gugur di sini tidak dihitung sebagai data tidak lengkap.
+- Tes: `TrendingFeeTvlTest` di `tests/test_pool_flow_trending.py`. Urutan tes `Fee/TVL` diubah karena pool B (Fee/TVL 5 %) kini gugur.
+
 ## LAGI TRENDING tampil di RINGKASAN halaman (2026-12-31, permintaan user)
 
 - Permintaan: hasil LAGI TRENDING ditampilkan juga di RINGKASAN, dengan label LAGI TRENDING.

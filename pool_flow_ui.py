@@ -135,7 +135,7 @@ def _render_summary(result: dict) -> None:
     entries = pf.summary_display_rows(result)
     st.markdown("**:green[RINGKASAN]**")
     st.caption(f"Pool FEE PRINTER (fee/TVL ≥ 3 % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar −0,1 s/d +0,1 "
-               f"{_JAM_BAND}). LAGI TRENDING (selisih fee/volume − tarif dasar minimal +0,25 di 30 menit, 1 jam, "
+               f"{_JAM_BAND}). LAGI TRENDING (Fee/TVL 24 jam minimal 10 %; selisih fee/volume − tarif dasar minimal +0,25 di 30 menit, 1 jam, "
                "dan 4 jam; hanya setelah SCAN ALL) ikut tampil dengan label LAGI TRENDING. Satu baris per pool.")
     if not entries:
         st.info("Belum ada pool yang memenuhi kriteria ringkasan.")
@@ -217,7 +217,8 @@ def _render_trending(result: dict) -> None:
 
     entries = result.get("trending") or []
     st.markdown("**:orange[LAGI TRENDING]**")
-    st.caption("Pool SELISIH BESAR yang selisih fee/volume − tarif dasar minimal +0,25 pada 30 menit, 1 jam, dan 4 jam "
+    st.caption("Pool SELISIH BESAR dengan Fee/TVL 24 jam minimal 10 % dan selisih fee/volume − tarif dasar minimal +0,25 "
+               "pada 30 menit, 1 jam, dan 4 jam "
                "(ketiganya wajib). Syarat lain sama dengan SELISIH BESAR. Tabel terpisah; juga tampil di RINGKASAN "
                "(label LAGI TRENDING), tapi tidak masuk alert Telegram. Urut Fee/TVL terbesar dulu.")
     incomplete = result.get("trending_incomplete") or 0
@@ -225,7 +226,7 @@ def _render_trending(result: dict) -> None:
         st.warning(f"Data 30 menit, 1 jam, atau 4 jam tidak lengkap untuk {incomplete} pool. "
                    "Pool itu tidak ditampilkan.")
     if not entries:
-        st.info("Tidak ada pool yang selisihnya minimal +0,25 pada 30 menit, 1 jam, dan 4 jam.")
+        st.info("Tidak ada pool dengan Fee/TVL 24 jam minimal 10 % dan selisih minimal +0,25 pada 30 menit, 1 jam, dan 4 jam.")
         return
     document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
                 f"<style>{_COPY_CSS}</style></head><body>"

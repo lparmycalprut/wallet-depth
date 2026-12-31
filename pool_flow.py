@@ -686,9 +686,10 @@ def excess_rows(result: dict) -> list:
 
 
 # Tabel LAGI TRENDING (permintaan user, 2026-12-31): kandidat SELISIH BESAR yang selisihnya juga positif
-# di timeframe kecil. Ketiga timeframe wajib, dan selisihnya harus LEBIH DARI nilai ini (ketat).
+# di timeframe kecil. Ketiga timeframe wajib, dan selisihnya minimal nilai ini (inklusif).
 TREND_TIMEFRAMES = ("30m", "1h", "4h")
 TREND_MIN_EXCESS = 0.25  # poin persentase, minimal (inklusif); permintaan user 2026-12-31
+TREND_MIN_FEE_TVL = 10.0  # % Fee/TVL 24 jam minimal, inklusif; filter lokal LAGI TRENDING (permintaan user, 2026-12-31)
 
 
 def timeframe_excess(row: dict):
@@ -703,7 +704,8 @@ def timeframe_excess(row: dict):
 def attach_trending(result: dict, fetch) -> None:
     """Isi ``result["trending"]`` (LAGI TRENDING) dan ``result["trending_incomplete"]``.
 
-    Kandidat = baris SELISIH BESAR (``excess_rows``). Tiap kandidat dicek ulang di 30m, 1h, dan 4h lewat
+    Kandidat = baris SELISIH BESAR (``excess_rows``) dengan Fee/TVL 24 jam minimal ``TREND_MIN_FEE_TVL`` (inklusif).
+    Kandidat di bawah itu dilewati tanpa mengambil data timeframe. Tiap kandidat dicek ulang di 30m, 1h, dan 4h lewat
     ``fetch(pool, timeframe)`` (``fetch_pool_row``). Pool masuk bila selisih di ketiga timeframe minimal +0,25 (inklusif).
     Pool yang datanya tidak lengkap (kosong atau gagal diambil) tidak ditampilkan, dan dihitung di
     ``trending_incomplete``. Urut Fee/TVL 24 jam terbesar dulu.
@@ -711,6 +713,9 @@ def attach_trending(result: dict, fetch) -> None:
     rows: list = []
     incomplete = 0
     for item in excess_rows(result):
+        fee_tvl = item.get("fee_tvl")
+        if fee_tvl is None or fee_tvl < TREND_MIN_FEE_TVL:
+            continue
         trend: dict = {}
         complete = True
         for timeframe in TREND_TIMEFRAMES:

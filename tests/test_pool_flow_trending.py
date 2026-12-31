@@ -132,12 +132,12 @@ class TrendingCandidateTest(unittest.TestCase):
 
 class TrendingOrderTest(unittest.TestCase):
     def test_urut_selisih_terkecil_dari_ketiga_timeframe(self):
-        result = _result([_pool(A, "AAA", 0.5, fee_tvl=12.0), _pool(B, "BBB", 0.9, fee_tvl=5.0),
-                          _pool(C, "CCC", 0.6, fee_tvl=9.0)])
+        result = _result([_pool(A, "AAA", 0.5, fee_tvl=12.0), _pool(B, "BBB", 0.9, fee_tvl=15.0),
+                          _pool(C, "CCC", 0.6, fee_tvl=11.0)])
         table = {**_all_tf(A, 0.3, 0.3, 0.4), **_all_tf(B, 0.9, 0.8, 0.7), **_all_tf(C, 0.5, 0.6, 0.25)}
         pf.attach_trending(result, _fetcher(table))
-        # Urut Fee/TVL 24 jam terbesar dulu, bukan selisih: A = 12 %, C = 9 %, B = 5 %
-        self.assertEqual([r["symbol"] for r in result["trending"]], ["AAA", "CCC", "BBB"])
+        # Urut Fee/TVL 24 jam terbesar dulu (bukan selisih): B = 15 %, A = 12 %, C = 11 %
+        self.assertEqual([r["symbol"] for r in result["trending"]], ["BBB", "AAA", "CCC"])
 
 
 class TrendingTableTest(unittest.TestCase):
@@ -159,6 +159,30 @@ class TrendingTableTest(unittest.TestCase):
         self.assertEqual([r["symbol"] for r in pf.summary_rows(result)], before)
 
 
+class TrendingFeeTvlTest(unittest.TestCase):
+    """Filter lokal LAGI TRENDING: Fee/TVL 24 jam minimal 10 % (inklusif), permintaan user 2026-12-31."""
+
+    def test_fee_tvl_di_bawah_10_gugur_tanpa_ambil_data(self):
+        result = _result([_pool(A, "AAA", 0.5, fee_tvl=9.9)])
+        calls = []
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.4), calls=calls))
+        self.assertEqual(result["trending"], [])
+        self.assertEqual(calls, [])  # tidak memakan permintaan API untuk timeframe
+        self.assertEqual(result["trending_incomplete"], 0)
+
+    def test_fee_tvl_tepat_10_masuk_inklusif(self):
+        result = _result([_pool(A, "AAA", 0.5, fee_tvl=10.0)])
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.4)))
+        self.assertEqual([r["symbol"] for r in result["trending"]], ["AAA"])
+
+    def test_fee_tvl_kosong_gugur(self):
+        row = _pool(A, "AAA", 0.5)
+        row["fee_tvl_ratio"] = None
+        result = _result([row])
+        pf.attach_trending(result, _fetcher(_all_tf(A, 0.3, 0.3, 0.4)))
+        self.assertEqual(result["trending"], [])
+
+
 class SummaryDisplayTest(unittest.TestCase):
     """LAGI TRENDING tampil di tabel RINGKASAN halaman (permintaan user, 2026-12-31), dengan label sendiri.
     Alert Telegram dan riwayat RINGKASAN tidak berubah."""
@@ -167,7 +191,7 @@ class SummaryDisplayTest(unittest.TestCase):
 
     def _scan_with_trend(self):
         result = _result([_pool(self.D, "DDD", 0.0), _pool(A, "AAA", 0.5, fee_tvl=12.0),
-                          _pool(B, "BBB", 0.5, fee_tvl=5.0)])
+                          _pool(B, "BBB", 0.5, fee_tvl=15.0)])
         table = {**_all_tf(A, 0.3, 0.3, 0.4), **_all_tf(B, 0.1, 0.3, 0.4)}  # B gugur di 30 menit
         pf.attach_trending(result, _fetcher(table))
         return result
