@@ -4,7 +4,7 @@
 FEE PRINTER (permintaan user, 2026-11-24):
 - Listing Meteora pool-discovery, timeframe 24h, kategori top, dengan filter server
   (``flow_server_filter``, curl user) dan dua batas waktu yang dihitung ulang tiap scan.
-- Syarat lokal (sejak 2026-12-24): fee/TVL 24H ≥ 3 % dan fee/volume − tarif dasar antara −0,1 dan +0,1 poin persentase (inklusif).
+- Syarat lokal (sejak 2026-12-24; Fee/TVL 5 % sejak 2026-12-31): fee/TVL 24H ≥ 5 % dan fee/volume − tarif dasar antara −0,1 dan +0,1 poin persentase (inklusif).
   Net deposit hanya data, bukan filter. RINGKASAN di halaman memuat FEE PRINTER dan LAGI TRENDING (sejak 2026-12-31); alert Telegram tetap FEE PRINTER saja. SELISIH BESAR (di luar ±0,1) ada di tabel terpisah di halaman.
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
 - Urutan: Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
@@ -43,7 +43,7 @@ FLOW_SERVER_MIN_FEE_TVL = 1  # fee/TVL 24 jam minimal (%) di filter server (perm
 # Syarat lokal, bukan filter server. Fee/TVL dan TVL dicek di kode, jadi alasan keluar bisa dibaca dari data pool.
 # TVL minimal (permintaan user, 2026-12-30). Pool di bawah ini disembunyikan.
 FLOW_MIN_TVL = 5_000  # USD, inklusif
-FLOW_MIN_FEE_TVL = 3  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-13; sebelumnya 5)
+FLOW_MIN_FEE_TVL = 5  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-31; sebelumnya 3 sejak 2026-12-13)
 FLOW_SHORT_TIMEFRAME = "12h"  # listing kedua: syarat tambahan FEE PRINTER (permintaan user)
 FLOW_SHORT_MIN_FEE_TVL = 1.5  # % — fee/TVL 12 jam minimal (inklusif), syarat tambahan FEE PRINTER
 # Saklar syarat 12 jam (permintaan user, 2026-12-29): False = FEE PRINTER hanya cek 24 jam, sementara.
@@ -163,7 +163,7 @@ def flow_server_filter(now_ms: float | None = None) -> str:
 
     Batas waktu token di curl user adalah nilai tetap saat curl dibuat. Di sini dihitung ulang tiap scan:
     token dibuat ≤ sekarang. Tanpa ini, token baru tidak pernah masuk listing.
-    Fee/TVL minimal 1 % ikut difilter di server (permintaan user, 2026-12-31). Syarat lokal fee/TVL 3 %,
+    Fee/TVL minimal 1 % ikut difilter di server (permintaan user, 2026-12-31). Syarat lokal fee/TVL 5 %,
     TVL, dan market cap tetap dicek di kode.
     """
     now = int(now_ms if now_ms is not None else time.time() * 1000)
@@ -574,7 +574,7 @@ def fee_volume_excess(item: dict):
 def fee_printer_ok(item: dict) -> bool:
     """Syarat FEE PRINTER (permintaan user, 2026-12-12), inklusif:
 
-    - fee/TVL 24H ≥ 3 % (data kosong berarti gugur),
+    - fee/TVL 24H ≥ 5 % (data kosong berarti gugur),
     - fee/volume − tarif dasar antara −0,1 dan +0,1 poin persentase, inklusif (data fee/volume kurang berarti gugur).
     Net deposit tidak lagi menjadi syarat (hanya ditampilkan). Keamanan dicek di ``evaluate_pool`` (``passing``).
     """

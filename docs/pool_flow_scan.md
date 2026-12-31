@@ -31,10 +31,10 @@ Arti setiap syarat filter server:
 - `base_token_created_at<=NOW`: token sudah dibuat.
 - `base_token_holders>=1500`: holder token dasar minimal 1.500.
 - `fee_pct>=0.5`: fee tier pool minimal 0,5 %.
-- `fee_tvl_ratio>=1`: fee/TVL 24 jam minimal 1 % di server (permintaan user, 2026-12-31). Ini lebih longgar dari syarat lokal FEE PRINTER 3 %, yang tetap dicek di kode.
+- `fee_tvl_ratio>=1`: fee/TVL 24 jam minimal 1 % di server (permintaan user, 2026-12-31). Ini lebih longgar dari syarat lokal FEE PRINTER 5 %, yang tetap dicek di kode.
 
 Yang **tidak** difilter di server. Dicek di kode:
-- Fee/TVL 24 jam ≥ 3 %: syarat lokal FEE PRINTER (`pool_flow.FLOW_MIN_FEE_TVL`).
+- Fee/TVL 24 jam ≥ 5 %: syarat lokal FEE PRINTER (`pool_flow.FLOW_MIN_FEE_TVL`, permintaan user 2026-12-31; sebelumnya 3 %).
 - TVL ≥ $5.000: syarat lokal (`pool_flow.FLOW_MIN_TVL`, inklusif, 2026-12-30).
 - Market cap, umur pool, dan TVL aktif: tidak dicek.
 
@@ -84,7 +84,7 @@ Setiap elemen `data` adalah satu pool. Field yang dipakai:
    **Peringatan** (pool tetap, hanya label): top holders > 15 %, dev > 5 %, atau TVL < $50.000 dan
    `total_withdraws` > `total_deposits`. Field kosong tidak dihitung sebagai masalah.
 4. **Syarat FEE PRINTER** (`fee_printer_ok`), sejak 2026-12-12, inklusif:
-   - `fee_tvl_ratio` (Fee/TVL 24H) ≥ 3 % (`FLOW_MIN_FEE_TVL`). Data kosong berarti gugur.
+   - `fee_tvl_ratio` (Fee/TVL 24H) ≥ 5 % (`FLOW_MIN_FEE_TVL`). Data kosong berarti gugur.
    - **Syarat 12H** (sementara dimatikan sejak 2026-12-29, `FLOW_SHORT_RULE_ENABLED = False`: FEE PRINTER hanya cek 24H; kolom 12H tetap tampil sebagai data) (`short_fee_printer_ok`, permintaan user): `fee_tvl_ratio` (Fee/TVL 12H) ≥ 1,5 % (`FLOW_SHORT_MIN_FEE_TVL`), dan fee/volume − tarif dasar 12H di antara −0,1 dan +0,1 (inklusif). Pool tanpa baris di listing 12H gugur. Kedua syarat (24H dan 12H) harus lolos.
    - `fee/volume − tarif dasar` di antara −0,1 dan +0,1 poin persentase, inklusif (`fee_volume_excess`, `FLOW_MIN_FEE_VOLUME_EXCESS` / `FLOW_MAX_FEE_VOLUME_EXCESS`; sejak 2026-12-24 ±0,1, sebelumnya ±0,25 sejak 2026-12-13 dan hanya batas atas sebelumnya). Data fee atau volume kosong berarti gugur.
    - Net deposit **bukan** syarat (hanya data, permintaan user 2026-12-12). Volatility dan fee/active TVL sudah dihapus dari syarat (2026-11-30).
@@ -131,7 +131,7 @@ Hasil langkah 5 = tabel FEE PRINTER dan isi RINGKASAN. Tidak ada tabel atau labe
 - Tiap scan terjadwal (`scripts/pool_flow_alert.py`) membandingkan tabel RINGKASAN (FEE PRINTER) dengan snapshot di state (`summary_snapshot`, nilai terakhir tiap pool: Fee/TVL, selisih, net, label).
 - Kejadian yang dicatat (`pool_flow_history.py`, `record_summary`):
   - **masuk**: pool baru di RINGKASAN.
-  - **keluar**: pool hilang dari RINGKASAN, dengan alasan dan nilai terakhir. Alasan: tidak lagi di listing (Fee/TVL 24H < 3 %, Fee/TVL 12H < 1,5 %, atau filter server lain), selisih fee/volume − tarif 24H atau 12H di luar ±0,1, kena blokir keamanan, atau tidak lagi memenuhi aturan.
+  - **keluar**: pool hilang dari RINGKASAN, dengan alasan dan nilai terakhir. Alasan: tidak lagi di listing (Fee/TVL 24H < 5 %, Fee/TVL 12H < 1,5 %, atau filter server lain), selisih fee/volume − tarif 24H atau 12H di luar ±0,1, kena blokir keamanan, atau tidak lagi memenuhi aturan.
 - Kejadian ditambahkan ke `pool_flow_history.jsonl` (maksimal 1000 baris, terbaru di bawah). File ini di-commit workflow bersama `pool_flow_state.json` hanya bila ada perubahan.
 - Riwayat tidak dicatat saat listing tidak lengkap (error atau terpotong), supaya pool yang hanya tidak terambil tidak dianggap keluar.
 - Baseline pertama: state hanya mulai menyimpan snapshot saat RINGKASAN sudah berisi pool. Kejadian pertama baru muncul dari scan berikutnya.
@@ -146,7 +146,7 @@ Hasil langkah 5 = tabel FEE PRINTER dan isi RINGKASAN. Tidak ada tabel atau labe
   volatility accumulator on-chain.
 - **Batas volatility** (3 % atas, 0,01 % bawah) tidak dipakai lagi untuk FEE PRINTER sejak 2026-11-30. Fungsi `fee_active_per_volatility` juga sudah dihapus.
 - **`avg_volume` dan `avg_fee` "per menit"** dipakai apa adanya sesuai label UI.
-- **Angka ambang** (band selisih ±0,1 poin, Fee/TVL minimal 3 %, dan batas filter server) adalah keputusan user.
+- **Angka ambang** (band selisih ±0,1 poin, Fee/TVL minimal 5 %, dan batas filter server) adalah keputusan user.
   Ubah hanya bila user meminta.
 
 ## 8. Ringkas: langkah untuk AI lain
@@ -154,7 +154,7 @@ Hasil langkah 5 = tabel FEE PRINTER dan isi RINGKASAN. Tidak ada tabel atau labe
 1. `GET` listing 24H dengan curl di bagian 1 (`NOW_MS` = sekarang). Ikuti `after_key` sampai `has_more = false`.
 2. Buang duplikat `pool_address`.
 3. Buang pool dengan mint/freeze authority aktif atau `top_holders_pct > 30`.
-4. Ambil pool dengan `fee_tvl_ratio` ≥ 3 % dan `fee/volume − tarif dasar` antara −0,1 dan +0,1.
+4. Ambil pool dengan `fee_tvl_ratio` ≥ 5 % dan `fee/volume − tarif dasar` antara −0,1 dan +0,1.
 5. Urut `fee_tvl_ratio` (Fee/TVL) terbesar dulu.
 6. Tampilkan atau kirim hanya pool FEE PRINTER tersebut. RINGKASAN di halaman dan alert Telegram memakai daftar yang sama. SELISIH BESAR tidak masuk daftar ini (tabel terpisah).
 

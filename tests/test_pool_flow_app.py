@@ -139,7 +139,7 @@ class AppMainTest(unittest.TestCase):
         self.assertIn("Timeframe 24H", captions)
         self.assertNotIn("12H", captions)
         markdown = " ".join(str(m.value) for m in at.markdown)
-        self.assertIn("fee/TVL ≥ 3 %", markdown)
+        self.assertIn("fee/TVL ≥ 5 %", markdown)
         self.assertIn("fee/volume − tarif dasar −0,1 s/d +0,1", markdown)
         self.assertNotIn("net deposit tidak negatif", markdown)
 

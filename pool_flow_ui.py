@@ -52,7 +52,7 @@ def _filter_caption() -> str:
             "holders ≥ 1.500 · fee ≥ 0.5% · fee/TVL 24 jam ≥ 1 % · tanpa peringatan kritis token · "
             "tanpa konsentrasi/kepemilikan tunggal tinggi. "
             "Syarat lokal: TVL ≥ $5.000 · "
-            f"FEE PRINTER: fee/TVL 24 jam ≥ 3 %{_FEE_TVL_12J_TAIL} · fee/volume − tarif dasar −0,1 s/d +0,1 "
+            f"FEE PRINTER: fee/TVL 24 jam ≥ {pf.FLOW_MIN_FEE_TVL:g} %{_FEE_TVL_12J_TAIL} · fee/volume − tarif dasar −0,1 s/d +0,1 "
             f"({_JAM_BAND}).")
 
 
@@ -81,10 +81,10 @@ def _render_scan_result(result: dict) -> None:
     rows = pf.fee_printer_rows(passing)
     top = pf.most_crowded(result)
     top_pool = top["pool"] if top else None
-    # Tabel FEE PRINTER dilipat (dropdown) supaya halaman lebih ringkas (permintaan user, 2026-12-13).
-    with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=False):
+    # Tabel FEE PRINTER terbuka saat halaman dimuat (permintaan user, 2026-12-31; sebelumnya tertutup sejak 2026-12-13).
+    with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=True):
         st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
-        st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ 3 % (24 jam){_FEE_TVL_12J_TAIL} · "
+        st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % (24 jam){_FEE_TVL_12J_TAIL} · "
                     f"fee/volume − tarif dasar −0,1 s/d +0,1 ({_JAM_BAND}) · "
                     f"urut Fee/TVL terbesar dulu*")
         _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
@@ -134,7 +134,7 @@ def _render_summary(result: dict) -> None:
 
     entries = pf.summary_display_rows(result)
     st.markdown("**:green[RINGKASAN]**")
-    st.caption(f"Pool FEE PRINTER (fee/TVL ≥ 3 % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar −0,1 s/d +0,1 "
+    st.caption(f"Pool FEE PRINTER (fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar −0,1 s/d +0,1 "
                f"{_JAM_BAND}). LAGI TRENDING (Fee/TVL 24 jam minimal 10 %; selisih fee/volume − tarif dasar minimal +0,25 di 30 menit, 1 jam, "
                "dan 4 jam; hanya setelah SCAN ALL) ikut tampil dengan label LAGI TRENDING. Satu baris per pool.")
     if not entries:

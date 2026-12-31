@@ -1,5 +1,15 @@
 # Kegiatan
 
+## FEE PRINTER: Fee/TVL minimal 5 % dan tabel terbuka (2026-12-31, permintaan user)
+
+- Permintaan: tampilkan tabel FEE PRINTER di app juga (dibuka secara default), dan ubah minimal Fee/TVL menjadi 5 %.
+- `pool_flow.FLOW_MIN_FEE_TVL` 3 → 5 (inklusif). Ini syarat lokal FEE PRINTER, dipakai juga di alert Telegram dan riwayat RINGKASAN. Filter server tetap `fee_tvl_ratio>=1`.
+- LAGI TRENDING tidak berubah: tetap Fee/TVL 24 jam minimal 10 % (`TREND_MIN_FEE_TVL`).
+- Expander FEE PRINTER di `pool_flow_ui.py` sekarang `expanded=True` (sebelumnya tertutup, aturan 2026-12-13 dan 2026-12-24).
+- Teks caption dan judul tabel FEE PRINTER memakai `pf.FLOW_MIN_FEE_TVL`, tidak lagi tertulis tetap 3 %.
+- Pool dengan Fee/TVL 3–5 % keluar dari RINGKASAN dan tercatat di riwayat dengan alasan `Fee/TVL 24 jam … di bawah 5 %`.
+- Tes yang disesuaikan: `FeeTvlMinimumRuleTest`, `AppMainTest.test_caption_dan_aturan_24h`, tes riwayat alasan keluar.
+
 ## LAGI TRENDING: filter Fee/TVL minimal 10 % (2026-12-31, permintaan user)
 
 - Permintaan: tambahkan filter untuk lagi trending, minimal Fee/TVL 10 %.

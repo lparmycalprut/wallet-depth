@@ -733,8 +733,11 @@ class FeeTvlMinimumRuleTest(unittest.TestCase):
     def test_fee_tvl_di_bawah_3_gugur(self):
         self.assertFalse(self._ok(2.99))
 
-    def test_fee_tvl_tepat_3_lolos(self):
-        self.assertTrue(self._ok(3.0))
+    def test_fee_tvl_tepat_5_lolos(self):
+        self.assertTrue(self._ok(5.0))
+
+    def test_fee_tvl_di_bawah_5_gugur(self):
+        self.assertFalse(self._ok(4.9))
 
     def test_net_negatif_tetap_lolos_sebagai_data(self):
         self.assertTrue(self._ok(8.0, net=-31_000.0))
