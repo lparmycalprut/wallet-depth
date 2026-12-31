@@ -128,17 +128,20 @@ class AppMainTest(unittest.TestCase):
         self.assertIn(FEE_A["pool_address"], summary)
         self.assertIn(FEE_B["pool_address"], summary)
         self.assertNotIn(OUT_OF_RULE["pool_address"], summary)
-        labels = [e.label for e in at.expander]
-        idx = {key: next(i for i, v in enumerate(labels) if v.startswith(key)) for key in ("RINGKASAN", "FEE PRINTER")}
-        self.assertLess(idx["RINGKASAN"], idx["FEE PRINTER"])
+        order = [str(m.value) for m in at.markdown]
+        title = 'class="fee-printer-title">FEE PRINTER'
+        idx = {key: next(i for i, v in enumerate(order) if key in v) for key in ("RINGKASAN", title)}
+        self.assertLess(idx["RINGKASAN"], idx[title])
 
     def test_semua_tabel_tertutup_saat_dimuat(self):
-        """Permintaan user (2026-12-31): semua tabel di halaman auto-close (dropdown tertutup)."""
+        """Permintaan user (2026-12-31): semua tabel di halaman auto-close, kecuali RINGKASAN (tetap terbuka)."""
         at = self._scan()
         labels = [e.label for e in at.expander]
-        for key in ("RINGKASAN", "SELISIH BESAR 24H", "FEE PRINTER", "RIWAYAT RINGKASAN", "RIWAYAT SCAN MANUAL"):
+        for key in ("SELISIH BESAR 24H", "LAGI TRENDING Timeframe Kecil", "FEE PRINTER", "RIWAYAT RINGKASAN", "RIWAYAT SCAN MANUAL"):
             self.assertTrue(any(v.startswith(key) for v in labels), key)
+        self.assertFalse(any(v.startswith("RINGKASAN") for v in labels), labels)
         self.assertTrue(all(not e.proto.expanded for e in at.expander), labels)
+        self.assertIn("RINGKASAN", " ".join(str(m.value) for m in at.markdown))
 
     def test_lagi_trending_judul_timeframe_kecil(self):
         at = self._scan()
@@ -159,8 +162,8 @@ class AppMainTest(unittest.TestCase):
         at = self._scan()
         labels = [e.label for e in at.expander]
         self.assertTrue(any(v.startswith("SELISIH BESAR 24H") for v in labels), labels)
-        self.assertLess(next(i for i, v in enumerate(labels) if v.startswith("RINGKASAN")),
-                        next(i for i, v in enumerate(labels) if v.startswith("SELISIH BESAR 24H")))
+        markdown = " ".join(str(m.value) for m in at.markdown)
+        self.assertIn("RINGKASAN", markdown)
 
     def test_tombol_copy_ca_tepat_di_samping_hawkfi(self):
         at = self._scan()

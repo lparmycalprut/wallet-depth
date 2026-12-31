@@ -130,6 +130,7 @@ def _render_summary(result: dict) -> None:
     import streamlit as st
 
     entries = pf.summary_table_rows(result)
+    st.markdown("**:green[RINGKASAN]**")
     st.caption(f"Pool FEE PRINTER (fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar −0,1 s/d +0,1 "
                f"{_JAM_BAND}). Satu baris per pool.")
     if not entries:
@@ -558,8 +559,7 @@ def render_pool_flow_page() -> None:
             st.info("Belum di-scan. Tekan SCAN ALL.")
         else:
             # Setiap tabel dibungkus dropdown yang tertutup saat dimuat (permintaan user, 2026-12-31).
-            with st.expander(f"RINGKASAN · {len(pf.summary_table_rows(result))} pool", expanded=False):
-                _render_summary(result)
+            _render_summary(result)  # RINGKASAN tidak dibuat dropdown (permintaan user, 2026-12-31)
             with st.expander(f"SELISIH BESAR 24H · {len(pf.excess_rows(result))} pool", expanded=False):
                 _render_excess(result)
             with st.expander(f"LAGI TRENDING Timeframe Kecil · {len(result.get('trending') or [])} pool",

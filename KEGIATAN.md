@@ -1,5 +1,11 @@
 # Kegiatan
 
+## RINGKASAN tidak dibuat dropdown (2026-12-31, permintaan user)
+
+- RINGKASAN kembali menjadi tabel biasa dengan judul `RINGKASAN`, tidak di dalam expander. Dikecualikan dari aturan dropdown tertutup di entri sebelumnya.
+- Semua tabel lain (SELISIH BESAR 24H, LAGI TRENDING Timeframe Kecil, FEE PRINTER, RIWAYAT RINGKASAN, RIWAYAT SCAN MANUAL) tetap dropdown tertutup.
+- Tes: `test_semua_tabel_tertutup_saat_dimuat` dan `test_ringkasan_di_atas_tabel_dan_hanya_fee_printer` di `tests/test_pool_flow_app.py` disesuaikan.
+
 ## Tabel dropdown tertutup, judul baru, LAGI TRENDING keluar dari RINGKASAN (2026-12-31, permintaan user)
 
 - RINGKASAN: LAGI TRENDING dihapus dari tampilan. Hanya FEE PRINTER. `pool_flow.summary_display_rows` dan `TREND_LABEL` dihapus, serta badge dan tes terkait.
