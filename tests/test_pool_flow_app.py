@@ -189,6 +189,25 @@ class AppMainTest(unittest.TestCase):
         self.assertIn("Volume 24H (pool)", body)
         self.assertIn("Geser tabel ke kanan", " ".join(str(c.value) for c in at.caption))
 
+    def test_keterangan_hasil_scan_di_paling_bawah(self):
+        # Caption listing dan keterangan keamanan ada di bawah tabel FEE PRINTER (permintaan user, 2026-12-31).
+        at = self._scan()
+        order = []
+
+        def walk(node):
+            for child in getattr(node, "children", {}).values():
+                if child.type in ("markdown", "caption"):
+                    order.append((child.type, str(child.value)))
+                walk(child)
+
+        walk(at.main)
+        listing = next(i for i, (t, v) in enumerate(order) if t == "caption" and v.startswith("Listing "))
+        fee_printer = next(i for i, (t, v) in enumerate(order) if "urut Fee/TVL 24 jam" in v)
+        geser = next(i for i, (t, v) in enumerate(order) if "Geser tabel" in v)
+        self.assertGreater(listing, fee_printer)
+        self.assertGreater(geser, fee_printer)
+        self.assertLess(listing, len(order) - 1)
+
     def test_peringatan_listing_terpotong_muncul_hanya_bila_terpotong(self):
         at = self._app()
         with mock.patch.object(pf, "fetch_listing", side_effect=lambda *a, **k: (LISTING, [], True)):
