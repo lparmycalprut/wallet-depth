@@ -686,7 +686,7 @@ def attach_trending(result: dict, fetch) -> None:
     Kandidat = baris SELISIH BESAR (``excess_rows``). Tiap kandidat dicek ulang di 30m, 1h, dan 4h lewat
     ``fetch(pool, timeframe)`` (``fetch_pool_row``). Pool masuk bila selisih di ketiga timeframe > +0,1.
     Pool yang datanya tidak lengkap (kosong atau gagal diambil) tidak ditampilkan, dan dihitung di
-    ``trending_incomplete``. Urut dari selisih terkecil di antara ketiga timeframe, terbesar dulu.
+    ``trending_incomplete``. Urut Fee/TVL 24 jam terbesar dulu.
     """
     rows: list = []
     incomplete = 0
@@ -708,7 +708,7 @@ def attach_trending(result: dict, fetch) -> None:
             continue
         if all(value > TREND_MIN_EXCESS for value in trend.values()):
             rows.append({**item, "trend": trend})
-    rows.sort(key=lambda entry: -min(entry["trend"].values()))
+    rows.sort(key=fee_tvl_desc_key)  # Fee/TVL terbesar dulu (permintaan user, 2026-12-31)
     result["trending"] = rows
     result["trending_incomplete"] = incomplete
 

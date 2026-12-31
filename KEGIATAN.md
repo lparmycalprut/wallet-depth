@@ -9,6 +9,7 @@
 - Pool yang data 30m/1h/4h-nya kosong atau gagal diambil tidak ditampilkan dan dihitung di catatan peringatan. Tabel ini tidak masuk RINGKASAN maupun alert Telegram.
 - `pool_flow.py`: `TREND_TIMEFRAMES`, `TREND_MIN_EXCESS`, `timeframe_excess`, `attach_trending`. `pool_flow_ui.py`: `_trending_table_html`, `_render_trending`. `manual_scan()` memanggil `attach_trending`.
 - Tes: `tests/test_pool_flow_trending.py` (offline).
+- Urutan tabel: Fee/TVL 24 jam terbesar dulu (`fee_tvl_desc_key`), permintaan user 2026-12-31. Sebelumnya urut selisih terkecil di antara ketiga timeframe.
 
 ## Fee/TVL minimal 1 % di filter server (2026-12-31, permintaan user)
 

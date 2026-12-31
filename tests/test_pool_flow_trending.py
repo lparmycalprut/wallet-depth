@@ -16,9 +16,9 @@ B = "B" * 44
 C = "C" * 44
 
 
-def _pool(pool, symbol, excess, *, volume=1_000.0, mint_authority=None):
-    """Baris 24 jam dengan selisih fee/volume − tarif dasar (2 %) sebesar ``excess``."""
-    row = _row(pool, symbol, fee=2.0, vol=2.0, fa=8.0, net=20_000.0, volume=volume)
+def _pool(pool, symbol, excess, *, volume=1_000.0, mint_authority=None, fee_tvl=10.0):
+    """Baris 24 jam dengan selisih fee/volume − tarif dasar (2 %) sebesar ``excess`` dan Fee/TVL ``fee_tvl`` %."""
+    row = _row(pool, symbol, fee=2.0, vol=2.0, fa=8.0, net=20_000.0, volume=volume, ftvl=fee_tvl)
     row["fee"] = volume * (2.0 + excess) / 100.0
     if mint_authority is not None:
         row["token_x"]["has_mint_authority"] = mint_authority
@@ -127,11 +127,12 @@ class TrendingCandidateTest(unittest.TestCase):
 
 class TrendingOrderTest(unittest.TestCase):
     def test_urut_selisih_terkecil_dari_ketiga_timeframe(self):
-        result = _result([_pool(A, "AAA", 0.5), _pool(B, "BBB", 0.9), _pool(C, "CCC", 0.6)])
+        result = _result([_pool(A, "AAA", 0.5, fee_tvl=12.0), _pool(B, "BBB", 0.9, fee_tvl=5.0),
+                          _pool(C, "CCC", 0.6, fee_tvl=9.0)])
         table = {**_all_tf(A, 0.3, 0.2, 0.4), **_all_tf(B, 0.9, 0.8, 0.7), **_all_tf(C, 0.5, 0.6, 0.25)}
         pf.attach_trending(result, _fetcher(table))
-        # min: A = 0,2, B = 0,7, C = 0,25 → terbesar dulu: B, lalu C, lalu A
-        self.assertEqual([r["symbol"] for r in result["trending"]], ["BBB", "CCC", "AAA"])
+        # Urut Fee/TVL 24 jam terbesar dulu, bukan selisih: A = 12 %, C = 9 %, B = 5 %
+        self.assertEqual([r["symbol"] for r in result["trending"]], ["AAA", "CCC", "BBB"])
 
 
 class TrendingTableTest(unittest.TestCase):
