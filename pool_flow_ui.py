@@ -35,9 +35,17 @@ def _short_detail_headers() -> list:
     return list(SHORT_DETAIL_HEADERS_ON) if pf.FLOW_SHORT_RULE_ENABLED else []
 
 
+def _fp_short_headers() -> list:
+    """Kolom 12 jam di tabel FEE PRINTER: selalu tampil sebagai info (permintaan user, 2026-12-31).
+
+    Tidak menyaring pool; aturan 12 jam tetap mengikuti saklar ``FLOW_SHORT_RULE_ENABLED``.
+    """
+    return list(SHORT_DETAIL_HEADERS_ON)
+
+
 def _table_headers() -> list:
     return ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif",
-            "Fee/TVL", *_short_detail_headers(), "Net deposit", "Avg volume/menit (pool)",
+            "Fee/TVL", *_fp_short_headers(), "Net deposit", "Avg volume/menit (pool)",
             "Avg volume/menit ÷ TVL", "Avg fee/menit ÷ TVL",
             "Volume 24H (pool)", "Peringatan keamanan"]
 
@@ -85,6 +93,7 @@ def _render_scan_result(result: dict) -> None:
     with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=False):
         st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
         st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % (24 jam){_FEE_TVL_12J_TAIL} · "
+                    "kolom 12 jam hanya info, tidak menyaring pool · "
                     f"fee/volume − tarif dasar −0,1 s/d +0,1 ({_JAM_BAND}) · "
                     f"urut Fee/TVL terbesar dulu*")
         _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
@@ -338,6 +347,14 @@ def _table_html(headers: list, body: list, accent: str, *, align: list | None = 
     )
 
 
+def _fp_short_cells(row: dict) -> list:
+    """Sel 12 jam di tabel FEE PRINTER (info, selalu tampil). Kosong (—) bila pool tidak ada di listing 12 jam."""
+    return [
+        _html.escape(pf.fmt_pct2(pf.short_fee_tvl(row))),
+        _html.escape(pf.fmt_pct2(pf.short_fee_volume_excess(row))),
+    ]
+
+
 def _short_detail_cells(row: dict) -> list:
     """Sel rincian 12 jam (``_short_detail_headers``), sudah di-escape. Kosong bila saklar 12 jam mati."""
     if not pf.FLOW_SHORT_RULE_ENABLED:
@@ -363,7 +380,7 @@ def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str
             _html.escape(pf.fmt_pct2(pf.fee_volume_pct(row))),
             _html.escape(pf.fmt_pct2(pf.fee_volume_excess(row))),
             _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
-            *_short_detail_cells(row),
+            *_fp_short_cells(row),
             _html.escape(pf.fmt_usd(row.get("net_deposits"))),
             _html.escape(pf.fmt_usd2(row["avg_volume"])),
             _html.escape(pf.fmt_ratio_pct(pf.avg_volume_tvl_ratio(row))),
