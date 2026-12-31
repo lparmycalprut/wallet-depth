@@ -7,17 +7,16 @@ Aturan di sini mengikuti permintaan user 2026-11-24. Kalau kode berubah, perbaru
 
 ## 1. Sumber data: dua listing Meteora (24H dan 12H)
 
-Listing 24H adalah dasar tabel. Listing 12H (`timeframe=12h`, filter yang sama kecuali `fee_tvl_ratio>=1.5`) ikut diambil sebagai syarat tambahan FEE PRINTER (permintaan user). Pool dicocokkan per alamat pool. Pool yang tidak ada di listing 12H gugur. Tanpa data per token dan tanpa scan lain.
+Listing 24H adalah dasar tabel. Listing 12H (`timeframe=12h`, filter yang sama) ikut diambil. Syarat 12 jam saat ini dimatikan (`pool_flow.FLOW_SHORT_RULE_ENABLED = False`, permintaan user 2026-12-29). Pool dicocokkan per alamat pool.
 
 ```bash
-curl -s "https://pool-discovery-api.datapi.meteora.ag/pools?page_size=50&timeframe=24h&category=top&filter_by=base_token_has_high_supply_concentration%3Dfalse%26%26base_token_has_high_single_ownership%3Dfalse%26%26pool_type%3Ddlmm%26%26base_token_market_cap%3E%3D20000%26%26base_token_created_at%3C%3D<NOW_MS>%26%26base_token_holders%3E%3D1500%26%26pool_created_at%3C%3D<NOW_MS_MINUS_24H>%26%26tvl%3E%3D30000%26%26fee_tvl_ratio%3E%3D1%26%26fee_pct%3E%3D0.5%26%26active_tvl%3E%3D10000"
+curl -s "https://pool-discovery-api.datapi.meteora.ag/pools?page_size=50&sort_by=fee_active_tvl_ratio%3Adesc&timeframe=24h&category=all&filter_by=base_token_has_critical_warnings%3Dfalse%26%26quote_token_has_critical_warnings%3Dfalse%26%26base_token_has_high_supply_concentration%3Dfalse%26%26base_token_has_high_single_ownership%3Dfalse%26%26pool_type%3Ddlmm%26%26base_token_created_at%3C%3D<NOW_MS>%26%26base_token_holders%3E%3D1500%26%26fee_pct%3E%3D0.5"
 ```
 
-- `<NOW_MS>` = waktu sekarang dalam milidetik. `<NOW_MS_MINUS_24H>` = `<NOW_MS>` − 86.400.000.
-  Curl user berisi nilai tetap (`1795484047775` dan `1795397647775`, dibuat 2026-11-24 01:34 UTC).
-  Kode **menghitung ulang** keduanya tiap scan (`pool_flow.flow_server_filter`). Nilai tetap
-  membuat pool yang dibuat setelah waktu itu tidak pernah masuk.
-- Tidak ada `sort_by`. Urutan dihitung lokal (lihat bagian 5).
+- `<NOW_MS>` = waktu sekarang dalam milidetik. Curl user berisi nilai tetap (`1798634286071`, dibuat 2026-12-31).
+  Kode **menghitung ulang** nilai ini tiap scan (`pool_flow.flow_server_filter`). Nilai tetap
+  membuat token yang dibuat setelah waktu itu tidak pernah masuk.
+- Urutan listing: `sort_by=fee_active_tvl_ratio:desc` (curl user 2026-12-31). Urutan tampilan tetap dihitung lokal (lihat bagian 5).
 - Halaman berikutnya memakai cursor. Ambil `after_key` dari respons, tambahkan
   `&after_key=<nilai>` ke URL yang sama. Ulangi sampai `has_more` = `false`.
 - Parameter `page` diabaikan API. Jangan dipakai.
@@ -26,16 +25,26 @@ curl -s "https://pool-discovery-api.datapi.meteora.ag/pools?page_size=50&timefra
 - Kode: `pool_flow.flow_server_filter`, `fetch_top_page`, `fetch_listing`, `scan_pools`.
 
 Arti setiap syarat filter server:
+- `base_token_has_critical_warnings=false`, `quote_token_has_critical_warnings=false`: buang pool dengan peringatan kritis di token dasar atau quote.
 - `base_token_has_high_supply_concentration=false`, `base_token_has_high_single_ownership=false`: buang token dengan konsentrasi supply atau kepemilikan tunggal tinggi.
 - `pool_type=dlmm`: hanya DLMM.
-- `base_token_market_cap>=20000`: market cap token dasar minimal $20.000.
 - `base_token_created_at<=NOW`: token sudah dibuat.
 - `base_token_holders>=1500`: holder token dasar minimal 1.500.
-- `pool_created_at<=NOW-24h`: pool minimal 24 jam.
-- TVL tidak masuk filter server (2026-12-30). Aturan TVL minimal $5.000 adalah syarat lokal (`pool_flow.FLOW_MIN_TVL`, inklusif, 2026-12-30, user request): pool di bawahnya disembunyikan dengan alasan `TVL di bawah $5.000`.
-- `fee_tvl_ratio>=3`: fee/TVL 24H minimal 3 % (sejak 2026-12-13; sebelumnya 5 %; sama dengan syarat lokal FEE PRINTER).
 - `fee_pct>=0.5`: fee tier pool minimal 0,5 %.
-- Tidak ada batas TVL di filter server (2026-12-30, user request: "untuk scan dari server gak usah pakai min TVL"). Klausa `tvl>=` dan `active_tvl>=` sudah dihapus.
+
+Yang **tidak** difilter di server (2026-12-31, curl user). Dicek di kode:
+- Fee/TVL 24 jam ≥ 3 %: syarat lokal FEE PRINTER (`pool_flow.FLOW_MIN_FEE_TVL`).
+- TVL ≥ $5.000: syarat lokal (`pool_flow.FLOW_MIN_TVL`, inklusif, 2026-12-30).
+- Market cap, umur pool, dan TVL aktif: tidak dicek.
+
+## 1b. Alasan pool keluar dari RINGKASAN
+
+Pool yang keluar dari RINGKASAN dicek ulang dengan data satu pool (`pool_flow.fetch_pool_check`, `filter_by=pool_address=…`, tanpa filter server). Alasan yang dicatat adalah syarat yang gagal menurut angka pool itu, dari `pool_flow.exit_reasons`. Contoh: `Fee/TVL 24 jam 2,72 % di bawah 3 %`.
+
+- Tidak ada tebakan. Bila data pool memenuhi semua syarat lokal, alasannya ditulis apa adanya.
+- Bila pool tidak ditemukan saat dicek ulang: `tidak ditemukan di Meteora saat dicek ulang`.
+- Bila cek ulang gagal karena jaringan: pool tetap di snapshot dan dicek lagi pada scan berikutnya. Tidak ada kejadian keluar yang dicatat sebelum alasannya pasti.
+- Dua syarat filter server (konsentrasi supply dan kepemilikan tunggal) tidak ada di respons per pool, jadi tidak dicek ulang.
 
 ## 2. Bentuk respons (field yang dipakai)
 

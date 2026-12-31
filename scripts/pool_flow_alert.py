@@ -34,7 +34,8 @@ import pool_flow as pf  # noqa: E402
 import pool_flow_history as pfh  # noqa: E402
 
 
-def run_summary(state: dict, *, scan=None, events: list | None = None) -> list[tuple[str, dict | None]]:
+def run_summary(state: dict, *, scan=None, events: list | None = None,
+                recheck=None) -> list[tuple[str, dict | None]]:
     """Daftar (teks, reply_markup) yang akan dikirim. Selalu berisi tepat satu pesan.
 
     Ada pool FEE PRINTER: RINGKASAN (``pool_flow.summary_rows``). Tidak ada: heartbeat.
@@ -46,7 +47,7 @@ def run_summary(state: dict, *, scan=None, events: list | None = None) -> list[t
           f"lolos {len(result['passing'])}, error listing {result['listing_errors']}, "
           f"terpotong {result['truncated']}")
     # Riwayat dihitung sebelum alert. Kejadian ditulis ke berkas hanya setelah pengiriman berhasil.
-    new_events = pfh.record_summary(state, result)
+    new_events = pfh.record_summary(state, result, recheck=recheck or pf.fetch_pool_check)
     if events is not None:
         events.extend(new_events)
     if new_events:

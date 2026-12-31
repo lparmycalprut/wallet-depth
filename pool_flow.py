@@ -28,28 +28,26 @@ POOLS_URL = "https://pool-discovery-api.datapi.meteora.ag/pools"
 HTTP_TIMEOUT = 25
 USER_AGENT = "Mozilla/5.0 (wallet-depth-pool-flow)"
 
-FLOW_TIMEFRAME = "24h"  # listing 24 jam (curl user, 2026-11-24)
-FLOW_CATEGORY = "top"  # kategori top (curl user, 2026-11-24)
+FLOW_TIMEFRAME = "24h"  # listing 24 jam (curl user, 2026-12-31)
+FLOW_CATEGORY = "all"  # kategori all (curl user, 2026-12-31; sebelumnya top)
+FLOW_SORT_BY = "fee_active_tvl_ratio:desc"  # urutan listing (curl user, 2026-12-31)
 
 # FEE PRINTER (permintaan user, 2026-11-24; sejak 2026-11-30 hanya fee/volume). Syarat lokal, di luar filter server:
 FLOW_MAX_FEE_VOLUME_EXCESS = 0.1  # poin persentase — fee/volume − tarif dasar maksimal (inklusif)
 FLOW_MIN_FEE_VOLUME_EXCESS = -0.1  # poin persentase — fee/volume − tarif dasar minimal (inklusif); band ±0,1 (permintaan user, 2026-12-24)
 
-# Filter server (curl user, 2026-11-24). Dua batas waktu dihitung ulang tiap scan (lihat flow_server_filter).
-FLOW_SERVER_MIN_MARKET_CAP = 20_000  # USD, market cap token base
+# Filter server (curl user, 2026-12-31). Batas waktu token dihitung ulang tiap scan (lihat flow_server_filter).
 FLOW_SERVER_MIN_HOLDERS = 1_500  # holder token base
-# TVL minimal: syarat lokal, bukan filter server (permintaan user, 2026-12-30). Pool di bawah ini disembunyikan.
+FLOW_SERVER_MIN_FEE_PCT = 0.5  # fee tier pool (%)
+# Syarat lokal, bukan filter server. Fee/TVL dan TVL dicek di kode, jadi alasan keluar bisa dibaca dari data pool.
+# TVL minimal (permintaan user, 2026-12-30). Pool di bawah ini disembunyikan.
 FLOW_MIN_TVL = 5_000  # USD, inklusif
 FLOW_MIN_FEE_TVL = 3  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-13; sebelumnya 5)
-FLOW_SERVER_MIN_FEE_TVL = FLOW_MIN_FEE_TVL  # filter server fee_tvl_ratio (sama dengan syarat lokal)
 FLOW_SHORT_TIMEFRAME = "12h"  # listing kedua: syarat tambahan FEE PRINTER (permintaan user)
 FLOW_SHORT_MIN_FEE_TVL = 1.5  # % — fee/TVL 12 jam minimal (inklusif), syarat tambahan FEE PRINTER
-FLOW_SHORT_SERVER_MIN_FEE_TVL = FLOW_SHORT_MIN_FEE_TVL  # filter server fee_tvl_ratio listing 12 jam
 # Saklar syarat 12 jam (permintaan user, 2026-12-29): False = FEE PRINTER hanya cek 24 jam, sementara.
 # Kolom 12 jam di tabel tetap tampil sebagai data. Ubah ke True untuk mengaktifkan lagi.
 FLOW_SHORT_RULE_ENABLED = False
-FLOW_SERVER_MIN_FEE_PCT = 0.5  # fee tier pool (%)
-FLOW_POOL_MIN_AGE_HOURS = 24  # pool_created_at ≤ sekarang − 24 jam
 
 # Peringatan keamanan (label saja, tidak menyaring).
 FLOW_SEC_HOLDERS_BLOCK = 30.0           # % top_holders_pct token dasar, blokir di atas ini
@@ -159,32 +157,30 @@ def _get_payload(params: dict, *, timeout: int = HTTP_TIMEOUT) -> dict:
     return payload if isinstance(payload, dict) else {}
 
 
-def flow_server_filter(now_ms: float | None = None, *, fee_tvl_min: float = FLOW_SERVER_MIN_FEE_TVL) -> str:
-    """Filter server (curl user, 2026-11-24), urutan parameter persis seperti curl.
+def flow_server_filter(now_ms: float | None = None) -> str:
+    """Filter server (curl user, 2026-12-31), urutan parameter persis seperti curl.
 
-    Dua batas waktu di curl user adalah nilai tetap saat curl dibuat (2026-11-24 01:34 UTC).
-    Di sini dihitung ulang tiap scan: token dibuat ≤ sekarang, dan pool dibuat ≤ sekarang − 24 jam.
-    Tanpa ini, pool baru tidak pernah masuk listing.
+    Batas waktu token di curl user adalah nilai tetap saat curl dibuat. Di sini dihitung ulang tiap scan:
+    token dibuat ≤ sekarang. Tanpa ini, token baru tidak pernah masuk listing.
+    Fee/TVL, TVL, dan market cap tidak lagi difilter di server (dicek di kode).
     """
     now = int(now_ms if now_ms is not None else time.time() * 1000)
-    pool_cutoff = now - FLOW_POOL_MIN_AGE_HOURS * 3_600_000
     return (
-        "base_token_has_high_supply_concentration=false"
+        "base_token_has_critical_warnings=false"
+        "&&quote_token_has_critical_warnings=false"
+        "&&base_token_has_high_supply_concentration=false"
         "&&base_token_has_high_single_ownership=false"
         "&&pool_type=dlmm"
-        f"&&base_token_market_cap>={FLOW_SERVER_MIN_MARKET_CAP}"
         f"&&base_token_created_at<={now}"
         f"&&base_token_holders>={FLOW_SERVER_MIN_HOLDERS}"
-        f"&&pool_created_at<={pool_cutoff}"
-        f"&&fee_tvl_ratio>={fee_tvl_min:g}"
         f"&&fee_pct>={FLOW_SERVER_MIN_FEE_PCT:g}"
     )
 
 
 def fetch_top_page(after_key: str | None = None, *, timeframe: str = FLOW_TIMEFRAME,
                    category: str = FLOW_CATEGORY, server_filter: str | None = None,
-                   sort_by: str | None = None) -> tuple[list, str | None, bool]:
-    """Satu halaman listing Meteora (24H, kategori ``top``), tanpa ``sort_by`` (curl user).
+                   sort_by: str | None = FLOW_SORT_BY) -> tuple[list, str | None, bool]:
+    """Satu halaman listing Meteora (24H, kategori ``all``, urut ``sort_by``; curl user 2026-12-31).
 
     Meteora memakai cursor: halaman berikutnya diminta dengan ``after_key`` dari
     respons sebelumnya (parameter ``page`` diabaikan API). Kembalikan (rows, next_after_key, has_more).
@@ -375,6 +371,109 @@ def evaluate_pool(row: dict) -> dict:
     item["reasons"] = reasons
     item["passes"] = not reasons
     return item
+
+
+def fetch_pool_row(pool_address: str, timeframe: str = FLOW_TIMEFRAME) -> dict | None:
+    """Data satu pool dari Meteora (tanpa filter server), untuk cek ulang saat pool keluar dari listing.
+
+    ``None`` bila API tidak mengembalikan pool itu. Error jaringan dilempar ke pemanggil.
+    """
+    payload = _get_payload({"page_size": FLOW_PAGE_SIZE, "timeframe": timeframe,
+                            "category": FLOW_CATEGORY, "filter_by": f"pool_address={pool_address}"})
+    for row in payload.get("data") or []:
+        if isinstance(row, dict) and str(row.get("pool_address") or "") == pool_address:
+            return row
+    return None
+
+
+def fetch_pool_check(pool_address: str) -> dict | None:
+    """Cek ulang satu pool: ``{"row": data 24 jam, "short": data 12 jam atau None}``. ``None`` bila 24 jam tidak ada.
+
+    Data 12 jam hanya diambil bila syarat 12 jam aktif (``FLOW_SHORT_RULE_ENABLED``).
+    """
+    row = fetch_pool_row(pool_address)
+    if row is None:
+        return None
+    short = fetch_pool_row(pool_address, FLOW_SHORT_TIMEFRAME) if FLOW_SHORT_RULE_ENABLED else None
+    return {"row": row, "short": short}
+
+
+def _plain2(value: float, digits: int = 2) -> str:
+    return f"{value:.{digits}f}".replace(".", ",")
+
+
+def _signed2(value: float) -> str:
+    return f"{value:+.2f}".replace(".", ",")
+
+
+def _usd_plain(value: float) -> str:
+    return f"${value:,.0f}".replace(",", ".")
+
+
+def exit_reasons(row: dict, short_row: dict | None = None) -> list[str]:
+    """Semua syarat yang gagal, dihitung dari data satu pool (``[]`` bila tidak ada yang gagal).
+
+    Dipakai saat pool keluar dari RINGKASAN: alasannya dibaca dari angka pool itu, bukan tebakan.
+    Dua syarat filter server (konsentrasi supply dan kepemilikan tunggal) tidak ada di respons per pool,
+    jadi tidak bisa dicek ulang di sini. ``short_row`` = data 12 jam pool (hanya bila syarat 12 jam aktif).
+    """
+    item = evaluate_pool(row)
+    reasons: list[str] = []
+
+    holders = item.get("holders")  # filter server: holder token ≥ FLOW_SERVER_MIN_HOLDERS
+    if holders is not None and holders < FLOW_SERVER_MIN_HOLDERS:
+        reasons.append(f"holder token {int(holders):,} di bawah {FLOW_SERVER_MIN_HOLDERS:,}".replace(",", "."))
+    fee_tier = item.get("fee_tier")  # filter server: fee pool ≥ FLOW_SERVER_MIN_FEE_PCT
+    if fee_tier is not None and fee_tier < FLOW_SERVER_MIN_FEE_PCT:
+        reasons.append(f"tarif fee {_plain2(fee_tier)} % di bawah {_plain2(FLOW_SERVER_MIN_FEE_PCT, 1)} %")
+    if str(row.get("pool_type") or "") != "dlmm":  # filter server: pool_type = dlmm
+        reasons.append(f"tipe pool {row.get('pool_type') or 'kosong'}, bukan dlmm")
+    for side in ("token_x", "token_y"):  # filter server: tidak ada peringatan kritis di token
+        side_row = row.get(side) or {}
+        critical = [str(w.get("type")) for w in side_row.get("warnings") or []
+                    if isinstance(w, dict) and w.get("severity") == "critical"]
+        if critical:
+            reasons.append(f"peringatan kritis {side_row.get('symbol') or side}: {', '.join(critical)}")
+
+    blocks, _ = security_checks(row)
+    reasons.extend(f"keamanan: {text}" for text in blocks)
+
+    tvl = item.get("tvl")
+    if tvl is not None and tvl < FLOW_MIN_TVL:
+        reasons.append(f"TVL {_usd_plain(tvl)} di bawah {_usd_plain(FLOW_MIN_TVL)}")
+    fee_tvl = item.get("fee_tvl")
+    if fee_tvl is not None and fee_tvl < FLOW_MIN_FEE_TVL:
+        reasons.append(f"Fee/TVL 24 jam {_plain2(fee_tvl)} % di bawah {FLOW_MIN_FEE_TVL:g} %")
+
+    excess = fee_volume_excess(item)
+    if excess is not None and not FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
+        if excess > FLOW_MAX_FEE_VOLUME_EXCESS:
+            side, limit = "di atas", FLOW_MAX_FEE_VOLUME_EXCESS
+        else:
+            side, limit = "di bawah", FLOW_MIN_FEE_VOLUME_EXCESS
+        reasons.append(f"selisih fee/volume − tarif {_signed2(excess)} {side} batas {_signed2(limit)}")
+    elif excess is None and (item.get("activity") or {}).get("volume") == 0:
+        reasons.append("volume 24 jam 0, fee/volume tidak bisa dihitung")
+
+    if FLOW_SHORT_RULE_ENABLED:  # syarat tambahan 12 jam (saklar; dinonaktifkan 2026-12-29)
+        if short_row is None:
+            reasons.append("tidak ada di listing 12 jam")
+        else:
+            short_item = {"short": short_metrics(short_row)}
+            short_tvl = short_item["short"]["fee_tvl"]
+            if short_tvl is None or short_tvl < FLOW_SHORT_MIN_FEE_TVL:
+                reasons.append(f"Fee/TVL 12 jam {_plain2(short_tvl) + ' %' if short_tvl is not None else 'kosong'}"
+                               f" di bawah {_plain2(FLOW_SHORT_MIN_FEE_TVL, 1)} %")
+            short_excess = short_fee_volume_excess(short_item)
+            if short_excess is not None and not FLOW_MIN_FEE_VOLUME_EXCESS <= short_excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
+                side = "di atas" if short_excess > FLOW_MAX_FEE_VOLUME_EXCESS else "di bawah"
+                limit = FLOW_MAX_FEE_VOLUME_EXCESS if short_excess > FLOW_MAX_FEE_VOLUME_EXCESS else FLOW_MIN_FEE_VOLUME_EXCESS
+                reasons.append(f"selisih fee/volume 12 jam − tarif {_signed2(short_excess)} {side} batas {_signed2(limit)}")
+
+    missing = missing_required_data(item)
+    if missing:
+        reasons.append("data kosong dari server: " + ", ".join(missing))
+    return reasons
 
 
 # ---------------------------------------------------------------------------
@@ -641,8 +740,7 @@ def scan_pools(max_pages: int = FLOW_MAX_PAGES, *, listing: tuple | None = None,
         rows_short, errors_short, truncated_short = listing_short
     else:
         rows_short, errors_short, truncated_short = fetch_listing(
-            max_pages, timeframe=FLOW_SHORT_TIMEFRAME,
-            server_filter=flow_server_filter(now_ms, fee_tvl_min=FLOW_SHORT_SERVER_MIN_FEE_TVL))
+            max_pages, timeframe=FLOW_SHORT_TIMEFRAME, server_filter=flow_server_filter(now_ms))
     return _scan(rows, [*errors, *errors_short], bool(truncated or truncated_short), FLOW_TIMEFRAME,
                  rows_short=rows_short)
 

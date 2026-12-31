@@ -48,10 +48,10 @@ _FEE_TVL_12J_TAIL = " dan ≥ 1,5 % (12 jam)" if pf.FLOW_SHORT_RULE_ENABLED else
 
 
 def _filter_caption() -> str:
-    return ("Timeframe 24H · kategori top · dlmm · "
-            "market cap ≥ $20.000 · holders ≥ 1.500 · TVL ≥ $5.000 · "
-            "fee/TVL ≥ 3 · fee ≥ 0.5% · pool dibuat ≥ 24 jam lalu · "
-            "tanpa konsentrasi/kepemilikan tunggal tinggi · "
+    return ("Filter server: Timeframe 24H · kategori all · urut fee/active TVL · dlmm · "
+            "holders ≥ 1.500 · fee ≥ 0.5% · tanpa peringatan kritis token · "
+            "tanpa konsentrasi/kepemilikan tunggal tinggi. "
+            "Syarat lokal: TVL ≥ $5.000 · "
             f"FEE PRINTER: fee/TVL 24 jam ≥ 3 %{_FEE_TVL_12J_TAIL} · fee/volume − tarif dasar −0,1 s/d +0,1 "
             f"({_JAM_BAND}).")
 
