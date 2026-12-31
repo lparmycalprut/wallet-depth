@@ -667,6 +667,42 @@ class StateTest(unittest.TestCase):
 
 
 
+class FeePrinterSortOrderTest(unittest.TestCase):
+    """Urut FEE PRINTER (permintaan user, 2026-12-31): Fee/TVL 24 jam terbesar dulu, lalu Fee/TVL 12 jam."""
+
+    def setUp(self):
+        patcher = mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def _item(self, pool, symbol, fee_24, fee_12):
+        row = _fp(pool, fa=8.0, vol=2.0, symbol=symbol)
+        row["fee_tvl_ratio"] = fee_24
+        item = pf.evaluate_pool(row)
+        short_row = _row(pool, symbol, fee=2.0, ftvl=fee_12)
+        short_row["fee"] = short_row["volume"] * 2.0 / 100.0  # selisih 12 jam = 0
+        item["short"] = pf.short_metrics(short_row)
+        return item
+
+    def test_24_jam_dulu_lalu_12_jam(self):
+        items = [
+            self._item("A" * 44, "AAA", 8.0, 3.0),
+            self._item("B" * 44, "BBB", 8.0, 5.0),
+            self._item("C" * 44, "CCC", 9.0, 3.0),
+        ]
+        rows = pf.fee_printer_rows(items)
+        self.assertEqual([r["symbol"] for r in rows], ["CCC", "BBB", "AAA"])
+
+    def test_pool_tanpa_fee_12_jam_di_bawah_yang_punya(self):
+        items = [self._item("A" * 44, "AAA", 8.0, None), self._item("B" * 44, "BBB", 8.0, 3.0)]
+        rows = pf.fee_printer_rows(items)
+        self.assertEqual([r["symbol"] for r in rows], ["BBB"])  # AAA gugur: fee/TVL 12 jam kosong
+
+    def test_urut_seri_dua_kunci_tetap_stabil(self):
+        items = [self._item("A" * 44, "AAA", 8.0, 4.0), self._item("B" * 44, "BBB", 8.0, 4.0)]
+        self.assertEqual([r["symbol"] for r in pf.fee_printer_rows(items)], ["AAA", "BBB"])
+
+
 if __name__ == "__main__":
     unittest.main()
 
@@ -843,10 +879,10 @@ class FeePrinter12hTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user): fee/TVL 12 jam ≥ 1,5 % dan
+    """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user, 2026-12-31): fee/TVL 12 jam ≥ 2,5 % dan
     selisih fee/volume 12 jam dalam ±0,1 (inklusif). Syarat 24 jam tetap berlaku."""
 
-    def _short_row(self, *, ftvl=2.0, excess=0.0, pool=SHORT_POOL):
+    def _short_row(self, *, ftvl=3.0, excess=0.0, pool=SHORT_POOL):
         row = _row(pool, "SHORT", fee=2.0, ftvl=ftvl)
         row["fee"] = row["volume"] * (2.0 + excess) / 100.0  # tarif dasar 2 %
         return row
@@ -856,11 +892,11 @@ class FeePrinter12hTest(unittest.TestCase):
         item["short"] = pf.short_metrics(short_row) if short_row is not None else None
         return item
 
-    def test_fee_tvl_12j_tepat_1_5_lolos(self):
-        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=1.5))))
+    def test_fee_tvl_12j_tepat_2_5_lolos(self):
+        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=2.5))))
 
-    def test_fee_tvl_12j_di_bawah_1_5_gugur(self):
-        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=1.49))))
+    def test_fee_tvl_12j_di_bawah_2_5_gugur(self):
+        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=2.49))))
 
     def test_fee_tvl_12j_kosong_gugur(self):
         self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=None))))
