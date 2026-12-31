@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 from datetime import datetime, timezone
 from pathlib import Path
+from typing import Callable
 
 import pool_flow as pf
 
@@ -23,52 +24,26 @@ HISTORY_CAP = 1000  # baris kejadian terakhir yang disimpan
 EVENT_NEW = "masuk"
 EVENT_OUT = "keluar"
 
-_SHORT_MIN_TEXT = f"{pf.FLOW_SHORT_MIN_FEE_TVL:g}".replace(".", ",")
-REASON_NOT_LISTED = (f"tidak lagi di listing Meteora (kemungkinan Fee/TVL 24 jam di bawah {pf.FLOW_MIN_FEE_TVL:g} % "
-                     f"atau 12 jam di bawah {_SHORT_MIN_TEXT} %, atau filter server lain)")
-REASON_FALLBACK = "tidak lagi memenuhi aturan RINGKASAN"
+REASON_NOT_FOUND = ("tidak ditemukan di Meteora saat dicek ulang "
+                    "(pool_address tidak ada di data pool)")
+REASON_NO_FAILED_RULE = ("data pool saat dicek ulang memenuhi semua syarat yang bisa dicek; "
+                         "penyebab tidak terdeteksi dari data ini")
+REASON_NO_RECHECK = "tidak ada cek ulang data pool"
 
 
 def _now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def _values(row: dict, label: str) -> dict:
-    """Nilai yang disimpan per pool: cukup untuk menjelaskan kenapa pool keluar."""
+def _values(item: dict, label: str) -> dict:
+    """Nilai yang disimpan per pool (``item`` = hasil ``pool_flow.evaluate_pool``): cukup untuk menjelaskan keluarnya pool."""
     return {
-        "symbol": row.get("symbol") or "",
+        "symbol": item.get("symbol") or "",
         "label": label,
-        "fee_tvl": row.get("fee_tvl"),
-        "excess": pf.fee_volume_excess(row),
-        "net": row.get("net_deposits"),
+        "fee_tvl": item.get("fee_tvl"),
+        "excess": pf.fee_volume_excess(item),
+        "net": item.get("net_deposits"),
     }
-
-
-def _exit_reason(item: dict | None) -> str:
-    """Alasan pool keluar dari RINGKASAN, dibaca dari hasil scan terbaru (``None`` = tidak di listing)."""
-    if item is None:
-        return REASON_NOT_LISTED
-    if item.get("reasons"):
-        return "; ".join(item["reasons"])
-    fee_tvl = item.get("fee_tvl")
-    if fee_tvl is None or fee_tvl < pf.FLOW_MIN_FEE_TVL:
-        return f"Fee/TVL di bawah {pf.FLOW_MIN_FEE_TVL:g} %"
-    excess = pf.fee_volume_excess(item)
-    if excess is None:
-        return "fee/volume kosong"
-    if not pf.FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= pf.FLOW_MAX_FEE_VOLUME_EXCESS:
-        return f"selisih fee/volume − tarif di luar ±{pf.FLOW_MAX_FEE_VOLUME_EXCESS:g}".replace(".", ",")
-    if not pf.FLOW_SHORT_RULE_ENABLED:  # syarat 12 jam sedang dimatikan (permintaan user, 2026-12-29)
-        return REASON_FALLBACK
-    short = item.get("short")
-    if short is None:
-        return f"tidak ada di listing 12 jam (kemungkinan Fee/TVL 12 jam di bawah {_SHORT_MIN_TEXT} %)"
-    short_fee_tvl = short.get("fee_tvl")
-    if short_fee_tvl is None or short_fee_tvl < pf.FLOW_SHORT_MIN_FEE_TVL:
-        return f"Fee/TVL 12 jam di bawah {_SHORT_MIN_TEXT} %"
-    if not pf.short_fee_printer_ok(item):
-        return f"selisih fee/volume 12 jam − tarif di luar ±{pf.FLOW_MAX_FEE_VOLUME_EXCESS:g}".replace(".", ",")
-    return REASON_FALLBACK
 
 
 def _event(at: str, kind: str, pool: str, values: dict, label: str, reason: str) -> dict:
@@ -85,11 +60,17 @@ def _event(at: str, kind: str, pool: str, values: dict, label: str, reason: str)
     }
 
 
-def record_summary(state: dict, result: dict, *, at: str | None = None) -> list[dict]:
+def record_summary(state: dict, result: dict, *, at: str | None = None,
+                   recheck: Callable[[str], dict | None] | None = None) -> list[dict]:
     """Bandingkan RINGKASAN sekarang dengan snapshot tersimpan.
 
     Mengubah ``state["summary_snapshot"]`` in-memory dan mengembalikan daftar kejadian.
     Tidak menulis file. Daftar kosong saat baseline pertama atau listing tidak lengkap.
+
+    Pool yang keluar dicek ulang lewat ``recheck(pool_address)``: ``{"row": data 24 jam, "short": data 12 jam}``
+    (``None`` bila tidak ditemukan; lihat ``pf.fetch_pool_check``).
+    Alasan keluar dihitung dari data itu (``pf.exit_reasons``). Bila cek ulang gagal (error),
+    pool tetap di snapshot dan dicek lagi pada scan berikutnya, tanpa kejadian.
     """
     if result.get("truncated") or result.get("listing_errors"):
         return []
@@ -107,7 +88,6 @@ def record_summary(state: dict, result: dict, *, at: str | None = None) -> list[
             state["summary_snapshot"] = snapshot
         return []
 
-    by_pool = {item["pool"]: item for item in result.get("results") or []}
     events: list[dict] = []
     for pool, (row, label) in current.items():
         if pool not in prev:
@@ -115,10 +95,21 @@ def record_summary(state: dict, result: dict, *, at: str | None = None) -> list[
     for pool, old_values in prev.items():
         if pool in current:
             continue
-        item = by_pool.get(pool)
-        values = _values(item, old_values.get("label") or "") if item else old_values
-        events.append(_event(at, EVENT_OUT, pool, values, old_values.get("label") or "",
-                             _exit_reason(item)))
+        label = old_values.get("label") or ""
+        if recheck is None:
+            events.append(_event(at, EVENT_OUT, pool, old_values, label, REASON_NO_RECHECK))
+            continue
+        try:
+            found = recheck(pool)
+        except Exception:  # noqa: BLE001 — cek ulang gagal: pool tetap di snapshot, dicoba lagi pada scan berikutnya
+            snapshot[pool] = old_values
+            continue
+        if found is None:
+            events.append(_event(at, EVENT_OUT, pool, old_values, label, REASON_NOT_FOUND))
+            continue
+        reasons = pf.exit_reasons(found["row"], found.get("short"))
+        reason = "; ".join(reasons) if reasons else REASON_NO_FAILED_RULE
+        events.append(_event(at, EVENT_OUT, pool, _values(pf.evaluate_pool(found["row"]), label), label, reason))
     state["summary_snapshot"] = snapshot
     return events
 

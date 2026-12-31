@@ -24,14 +24,13 @@ OLD_TOKEN_MS = 1_700_000_000_000  # token berumur > 24 jam untuk tes (ms)
 OLD_POOL_MS = 1_700_000_000_000  # pool berumur > 24 jam terhadap waktu tes (ms)
 
 CURL_USER_FILTER = (
-    "base_token_has_high_supply_concentration=false"
+    "base_token_has_critical_warnings=false"
+    "&&quote_token_has_critical_warnings=false"
+    "&&base_token_has_high_supply_concentration=false"
     "&&base_token_has_high_single_ownership=false"
     "&&pool_type=dlmm"
-    "&&base_token_market_cap>=20000"
-    "&&base_token_created_at<=1795484047775"
+    "&&base_token_created_at<=1798634286071"
     "&&base_token_holders>=1500"
-    "&&pool_created_at<=1795397647775"
-    "&&fee_tvl_ratio>=3"
     "&&fee_pct>=0.5"
 )
 
@@ -449,16 +448,16 @@ class FeePrinterOrderTest(unittest.TestCase):
 
 class ServerFilterTest(unittest.TestCase):
     def test_filter_server_sama_persis_curl_user(self):
-        self.assertEqual(pf.flow_server_filter(1795484047775), CURL_USER_FILTER)
+        self.assertEqual(pf.flow_server_filter(1798634286071), CURL_USER_FILTER)
 
     def test_batas_waktu_mengikuti_waktu_scan(self):
         now = 1_800_000_000_000
         text = pf.flow_server_filter(now)
         self.assertIn(f"base_token_created_at<={now}", text)
-        self.assertIn(f"pool_created_at<={now - 86_400_000}", text)
-        self.assertNotIn("1795484047775", text)  # nilai tetap dari curl tidak dipakai di scan
+        self.assertNotIn("pool_created_at", text)  # umur pool bukan bagian curl user (2026-12-31)
+        self.assertNotIn("1798634286071", text)  # nilai tetap dari curl tidak dipakai di scan
 
-    def test_fetch_listing_mengirim_24h_top_tanpa_sort(self):
+    def test_fetch_listing_mengirim_24h_all_urut_fee_active_tvl(self):
         captured = []
 
         def fake_get(params, **kwargs):
@@ -470,14 +469,15 @@ class ServerFilterTest(unittest.TestCase):
         self.assertEqual((rows, errors, truncated), ([], [], False))
         params = captured[0]
         self.assertEqual(params["timeframe"], "24h")
-        self.assertEqual(params["category"], "top")
+        self.assertEqual(params["category"], "all")
+        self.assertEqual(params["sort_by"], "fee_active_tvl_ratio:desc")
         self.assertEqual(params["page_size"], 50)
-        self.assertNotIn("sort_by", params)
         self.assertNotIn("after_key", params)
         self.assertNotIn("page", params)
         self.assertTrue(params["filter_by"].startswith(
-            "base_token_has_high_supply_concentration=false"))
-        self.assertNotIn("tvl>=", params["filter_by"])  # TVL tidak dipakai sebagai filter server (2026-12-30)
+            "base_token_has_critical_warnings=false"))
+        self.assertNotIn("tvl", params["filter_by"])  # TVL tidak dipakai sebagai filter server (2026-12-30)
+        self.assertNotIn("fee_tvl_ratio", params["filter_by"])  # fee/TVL dicek di kode (2026-12-31)
 
 
 class ScanTest(unittest.TestCase):
@@ -907,13 +907,13 @@ class FeePrinter12hTest(unittest.TestCase):
         self.assertEqual(len(calls), 2)
         self.assertNotIn("timeframe", calls[0])  # listing 24 jam: default
         self.assertEqual(calls[1]["timeframe"], "12h")
-        self.assertIn("&&fee_tvl_ratio>=3&&", calls[0]["server_filter"])
-        self.assertIn("&&fee_tvl_ratio>=1.5&&", calls[1]["server_filter"])
+        self.assertEqual(calls[0]["server_filter"], calls[1]["server_filter"])  # filter server sama, beda timeframe
+        self.assertNotIn("fee_tvl_ratio", calls[0]["server_filter"])
 
-    def test_filter_server_12j_memakai_ambang_1_5(self):
-        text = pf.flow_server_filter(1_800_000_000_000, fee_tvl_min=pf.FLOW_SHORT_SERVER_MIN_FEE_TVL)
-        self.assertIn("&&fee_tvl_ratio>=1.5&&", text)
-        self.assertNotIn("fee_tvl_ratio>=3", text)
+    def test_filter_server_12j_tanpa_fee_tvl(self):
+        text = pf.flow_server_filter(1_800_000_000_000)
+        self.assertNotIn("fee_tvl_ratio", text)
+        self.assertNotIn("market_cap", text)
 
     def test_listing_12j_gagal_ikut_dilaporkan(self):
         result = pf.scan_pools(listing=([], [], False), listing_short=([], ["gagal"], True))

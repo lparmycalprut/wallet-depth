@@ -1,5 +1,14 @@
 # Kegiatan
 
+## Filter server baru dari curl user, alasan keluar dicek ulang (2026-12-31, permintaan user)
+
+- Curl baru (2026-12-31) menjadi filter server: `base_token_has_critical_warnings=false`, `quote_token_has_critical_warnings=false`, konsentrasi supply dan kepemilikan tunggal `false`, `pool_type=dlmm`, `base_token_created_at<=NOW`, `base_token_holders>=1500`, `fee_pct>=0.5`. Urut `sort_by=fee_active_tvl_ratio:desc`, `category=all`, `timeframe=24h`.
+- Dihapus dari filter server: `fee_tvl_ratio>=3`, `base_token_market_cap>=20000`, `pool_created_at<=NOW-24h`. Fee/TVL 3 % dan TVL $5.000 tetap dicek di kode.
+- Alasan pool keluar dari RINGKASAN sekarang dicek ulang dengan data pool itu (`pool_flow.fetch_pool_check`, `filter_by=pool_address=…`). Alasan yang dicatat adalah angka yang gagal, contoh: `Fee/TVL 24 jam 2,72 % di bawah 3 %` (SOLC, angka dari curl user). Kata "kemungkinan" dan alasan tebakan dihapus (`REASON_NOT_LISTED`).
+- Bila cek ulang gagal karena jaringan, pool tetap di snapshot dan dicek pada scan berikutnya.
+- Catatan: riwayat lama di `pool_flow_history.jsonl` tidak diubah. Entri lama masih memakai teks "kemungkinan" dan alasan lama.
+- Tes: `tests/test_pool_flow_history.py` (kelas `ExitReasonTest`, `FetchPoolCheckTest`, `ShortRuleReasonTest`) dan `tests/test_pool_flow.py` (`ServerFilterTest`).
+
 ## Tanpa min TVL di filter server (2026-12-30, permintaan user)
 
 - Permintaan: "untuk scan dari server gak usah pakai min TVL".
