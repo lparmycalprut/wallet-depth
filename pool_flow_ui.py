@@ -10,6 +10,7 @@ yang disembunyikan).
 """
 from __future__ import annotations
 
+import functools
 import html as _html
 
 import pool_flow as pf
@@ -18,6 +19,7 @@ import pool_flow_scan_log as pfl
 from links import external_links_html, pool_links_html
 
 RESULT_KEY = "pool_flow_result"
+SHORT_TOGGLE_KEY = "pool_flow_short_rule"  # tombol Filter 12 jam (per sesi browser)
 BUTTON_LABEL = "SCAN ALL"
 # Warna tabel (permintaan user): FEE PRINTER biru. Nama warna untuk st.markdown.
 SLOW_FEE_PRINTER_COLOR = "blue"  # warna border tabel (tidak dipakai untuk judul lagi)
@@ -30,38 +32,48 @@ DEFAULT_BORDER = "rgba(128,128,128,.35)"
 SHORT_DETAIL_HEADERS_ON = ["Fee/TVL 12 jam", "Selisih fee/vol 12 jam"]
 
 
-def _short_detail_headers() -> list:
-    """Judul kolom 12 jam: kosong bila saklar 12 jam mati. Dihitung saat dipanggil (saklar bisa berubah)."""
-    return list(SHORT_DETAIL_HEADERS_ON) if pf.FLOW_SHORT_RULE_ENABLED else []
+def _short_on(short_on: bool | None) -> bool:
+    """Syarat 12 jam berlaku untuk tampilan ini. ``None`` = saklar global ``FLOW_SHORT_RULE_ENABLED``."""
+    return pf.FLOW_SHORT_RULE_ENABLED if short_on is None else bool(short_on)
 
 
-def _fp_short_headers() -> list:
+def _rule_parts(short_on: bool | None = None) -> tuple:
+    """Teks syarat 12 jam untuk caption: (jam yang dipakai, tambahan di ringkasan, tambahan di FEE PRINTER)."""
+    if _short_on(short_on):
+        return ("24 jam dan 12 jam", f" dan ≥ {pf.FLOW_SHORT_MIN_FEE_TVL:g} % 12 jam",
+                f" dan ≥ {pf.FLOW_SHORT_MIN_FEE_TVL:g} % (12 jam)")
+    return ("24 jam", "", "")
+
+
+def _short_detail_headers(short_on: bool | None = None) -> list:
+    """Judul kolom 12 jam di RINGKASAN: kosong bila syarat 12 jam tidak berlaku (tombol Filter 12 jam mati)."""
+    return list(SHORT_DETAIL_HEADERS_ON) if _short_on(short_on) else []
+
+
+def _fp_short_headers(short_on: bool | None = None) -> list:
     """Kolom 12 jam di tabel FEE PRINTER: selalu tampil sebagai info (permintaan user, 2026-12-31).
 
-    Tidak menyaring pool; aturan 12 jam tetap mengikuti saklar ``FLOW_SHORT_RULE_ENABLED``.
+    Tidak menyaring pool. Bila Filter 12 jam mati, nilainya "—" (listing 12 jam tidak diambil).
     """
     return list(SHORT_DETAIL_HEADERS_ON)
 
 
-def _table_headers() -> list:
+def _table_headers(short_on: bool | None = None) -> list:
     return ["Token / pool", "TVL", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif",
-            "Fee/TVL", *_fp_short_headers(), "Net deposit", "Avg volume/menit (pool)",
+            "Fee/TVL", *_fp_short_headers(short_on), "Net deposit", "Avg volume/menit (pool)",
             "Avg volume/menit ÷ TVL", "Avg fee/menit ÷ TVL",
             "Volume 24H (pool)", "Peringatan keamanan"]
 
-# Teks syarat 12 jam mengikuti saklar pf.FLOW_SHORT_RULE_ENABLED (dimatikan sementara, permintaan user, 2026-12-29).
-_JAM_BAND = "24 jam dan 12 jam" if pf.FLOW_SHORT_RULE_ENABLED else "24 jam"
-_FEE_TVL_12J_CAP = f" dan ≥ {pf.FLOW_SHORT_MIN_FEE_TVL:g} % 12 jam" if pf.FLOW_SHORT_RULE_ENABLED else ""
-_FEE_TVL_12J_TAIL = f" dan ≥ {pf.FLOW_SHORT_MIN_FEE_TVL:g} % (12 jam)" if pf.FLOW_SHORT_RULE_ENABLED else ""
 
 
-def _filter_caption() -> str:
+def _filter_caption(short_on: bool | None = None) -> str:
+    jam, _cap, tail = _rule_parts(short_on)
     return ("Filter server: Timeframe 24H · kategori all · urut fee/active TVL · dlmm · "
             "holders ≥ 1.500 · fee ≥ 0.5% · fee/TVL 24 jam ≥ 1 % · tanpa peringatan kritis token · "
             "tanpa konsentrasi/kepemilikan tunggal tinggi. "
             "Syarat lokal: TVL ≥ $5.000 · "
-            f"FEE PRINTER: fee/TVL 24 jam ≥ {pf.FLOW_MIN_FEE_TVL:g} %{_FEE_TVL_12J_TAIL} · fee/volume − tarif dasar ≤ +0,1 "
-            f"({_JAM_BAND}).")
+            f"FEE PRINTER: fee/TVL 24 jam ≥ {pf.FLOW_MIN_FEE_TVL:g} %{tail} · fee/volume − tarif dasar ≤ +0,1 "
+            f"({jam}).")
 
 
 def _render_scan_result(result: dict) -> None:
@@ -79,16 +91,20 @@ def _render_scan_result(result: dict) -> None:
     rows = pf.fee_printer_rows(passing)
     top = pf.most_crowded(result)
     top_pool = top["pool"] if top else None
+    short_on = pf.short_rule_of(result)  # syarat 12 jam berlaku untuk scan ini (tombol Filter 12 jam)
+    jam, _cap, tail = _rule_parts(short_on)
+    order = "urut Fee/TVL 24 jam, lalu 12 jam, terbesar dulu" if short_on else "urut Fee/TVL 24 jam, terbesar dulu"
+    info_12j = "" if short_on else "Filter 12 jam mati, kolom 12 jam kosong · "
     # Semua tabel di halaman tertutup secara default (permintaan user, 2026-12-31).
     with st.expander(f"FEE PRINTER · {len(rows)} pool", expanded=False):
         st.markdown(f'<span class="{FEE_PRINTER_TITLE_CLASS}">FEE PRINTER</span>', unsafe_allow_html=True)
-        info_12j = "" if pf.FLOW_SHORT_RULE_ENABLED else "kolom 12 jam hanya info, tidak menyaring pool · "
-        st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % (24 jam){_FEE_TVL_12J_TAIL} · "
+        st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % (24 jam){tail} · "
                     f"{info_12j}"
-                    f"fee/volume − tarif dasar ≤ +0,1 ({_JAM_BAND}) · "
-                    f"urut Fee/TVL 24 jam, lalu 12 jam, terbesar dulu*")
+                    f"fee/volume − tarif dasar ≤ +0,1 ({jam}) · "
+                    f"{order}*")
         _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
-                           accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
+                           accent=SLOW_FEE_PRINTER_BORDER,
+                           builder=functools.partial(_fee_printer_table_html, short_on=short_on))
     _render_scan_details(result, passing)
 
 
@@ -110,9 +126,9 @@ def _render_scan_details(result: dict, passing: list) -> None:
                    "Baris kuning = pool teratas (avg volume/menit ÷ TVL terbesar).")
 
 
-def _summary_headers() -> list:
+def _summary_headers(short_on: bool | None = None) -> list:
     return ["Token / pool", "Asal tabel", "Fee tier", "Fee/volume", "Selisih fee/volume − tarif", "Net deposit",
-            "TVL", "Fee/TVL", *_short_detail_headers(), "Peringatan keamanan"]
+            "TVL", "Fee/TVL", *_short_detail_headers(short_on), "Peringatan keamanan"]
 SUMMARY_BORDER = "rgba(34,197,94,.85)"  # hijau: RINGKASAN (permintaan user, 2026-11-15)
 # Badge asal tabel: warna sama dengan judul/border tabel di halaman.
 _SUMMARY_BADGE = {
@@ -122,7 +138,7 @@ _SUMMARY_BADGE = {
 }
 
 
-def _summary_table_html(entries: list) -> str:
+def _summary_table_html(entries: list, short_on: bool | None = None) -> str:
     """RINGKASAN compact: token/pool, asal tabel, fee tier, fee/volume, selisih fee/volume − tarif dasar, net deposit, TVL, Fee/TVL, peringatan keamanan."""
     body = []
     for row, label in entries:
@@ -138,26 +154,28 @@ def _summary_table_html(entries: list) -> str:
             _html.escape(pf.fmt_usd(row.get("net_deposits"))),
             _html.escape(pf.fmt_usd(row.get("tvl"))),
             _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
-            *_short_detail_cells(row),
+            *_short_detail_cells(row, short_on),
             _html.escape("; ".join([*(row.get("reasons") or []), *(row.get("warnings") or [])]) or "—"),
         ]
         body.append((cells, False))
-    return _table_html(_summary_headers(), body, SUMMARY_BORDER)
+    return _table_html(_summary_headers(short_on), body, SUMMARY_BORDER)
 
 
 def _render_summary(result: dict) -> None:
     import streamlit as st
 
     entries = pf.summary_table_rows(result)
+    short_on = pf.short_rule_of(result)
+    jam, cap, _tail = _rule_parts(short_on)
     st.markdown("**:green[RINGKASAN]**")
-    st.caption(f"Pool FEE PRINTER (fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar ≤ +0,1 "
-               f"{_JAM_BAND}). Satu baris per pool.")
+    st.caption(f"Pool FEE PRINTER (fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % 24 jam{cap}, fee/volume − tarif dasar ≤ +0,1 "
+               f"{jam}). Satu baris per pool.")
     if not entries:
         st.info("Belum ada pool yang memenuhi kriteria ringkasan.")
         return
     document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
                 f"<style>{_COPY_CSS}</style></head><body>"
-                f"{_summary_table_html(entries)}{_COPY_SCRIPT}</body></html>")
+                f"{_summary_table_html(entries, short_on)}{_COPY_SCRIPT}</body></html>")
     st.iframe(document, height="content", width="stretch")
 
 
@@ -357,17 +375,17 @@ def _table_html(headers: list, body: list, accent: str, *, align: list | None = 
     )
 
 
-def _fp_short_cells(row: dict) -> list:
-    """Sel 12 jam di tabel FEE PRINTER (info, selalu tampil). Kosong (—) bila pool tidak ada di listing 12 jam."""
+def _fp_short_cells(row: dict, short_on: bool | None = None) -> list:
+    """Sel 12 jam di tabel FEE PRINTER (info, selalu tampil). "—" bila pool tidak ada di listing 12 jam atau 12 jam mati."""
     return [
         _html.escape(pf.fmt_pct2(pf.short_fee_tvl(row))),
         _html.escape(pf.fmt_pct2(pf.short_fee_volume_excess(row))),
     ]
 
 
-def _short_detail_cells(row: dict) -> list:
-    """Sel rincian 12 jam (``_short_detail_headers``), sudah di-escape. Kosong bila saklar 12 jam mati."""
-    if not pf.FLOW_SHORT_RULE_ENABLED:
+def _short_detail_cells(row: dict, short_on: bool | None = None) -> list:
+    """Sel rincian 12 jam (``_short_detail_headers``), sudah di-escape. Kosong bila syarat 12 jam tidak berlaku."""
+    if not _short_on(short_on):
         return []
     return [
         _html.escape(pf.fmt_pct2(pf.short_fee_tvl(row))),
@@ -375,7 +393,8 @@ def _short_detail_cells(row: dict) -> list:
     ]
 
 
-def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str = DEFAULT_BORDER) -> str:
+def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str = DEFAULT_BORDER,
+                            short_on: bool | None = None) -> str:
     """Tabel FEE PRINTER (24H). Satu baris per pool, urut Fee/TVL terbesar (urutan dari pemanggil).
 
     Baris pool teratas (``top_pool``, avg volume/menit ÷ TVL terbesar) diberi latar kuning.
@@ -390,7 +409,7 @@ def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str
             _html.escape(pf.fmt_pct2(pf.fee_volume_pct(row))),
             _html.escape(pf.fmt_pct2(pf.fee_volume_excess(row))),
             _html.escape(pf.fmt_pct2(row.get("fee_tvl"))),
-            *_fp_short_cells(row),
+            *_fp_short_cells(row, short_on),
             _html.escape(pf.fmt_usd(row.get("net_deposits"))),
             _html.escape(pf.fmt_usd2(row["avg_volume"])),
             _html.escape(pf.fmt_ratio_pct(pf.avg_volume_tvl_ratio(row))),
@@ -399,7 +418,7 @@ def _fee_printer_table_html(rows: list, top_pool: str | None = None, accent: str
             _html.escape("; ".join(row.get("warnings") or []) or "—"),
         ]
         body.append((cells, top_pool is not None and row["pool"] == top_pool))
-    headers = _table_headers()
+    headers = _table_headers(short_on)
     align = ["left"] + ["right"] * (len(headers) - 2) + ["left"]
     return _table_html(headers, body, accent, align=align, readable=True)
 
@@ -485,9 +504,12 @@ def _cell_token_html(row: dict) -> str:
     return "<br>".join(parts)
 
 
-def manual_scan() -> dict:
-    """Scan manual (tombol SCAN ALL). Hasilnya juga dicatat ke ``pool_flow_scan_log.jsonl`` (permintaan user, 2026-12-29)."""
-    result = pf.scan_pools()
+def manual_scan(short_rule: bool | None = None) -> dict:
+    """Scan manual (tombol SCAN ALL). Hasilnya juga dicatat ke ``pool_flow_scan_log.jsonl`` (permintaan user, 2026-12-29).
+
+    ``short_rule``: tombol Filter 12 jam. ``None`` = saklar global. Mati = scan hanya 24 jam.
+    """
+    result = pf.scan_pools(short_rule=short_rule)
     pfl.append_scan_log(result, source="manual")
     pf.attach_trending(result, pf.fetch_pool_row)  # LAGI TRENDING: cek 30m, 1h, 4h per kandidat SELISIH BESAR
     return result
@@ -580,11 +602,14 @@ def render_pool_flow_page() -> None:
 
     with st.container(border=True):
         st.markdown("## 🏆 Scan ALL")
-        st.caption(_filter_caption())
+        short_on = st.toggle("Filter 12 jam", value=pf.FLOW_SHORT_RULE_ENABLED, key=SHORT_TOGGLE_KEY,
+                             help="Nyala: scan memakai listing 24 jam dan 12 jam, dengan syarat 12 jam. "
+                                  "Mati: scan hanya listing 24 jam.")
+        st.caption(_filter_caption(short_on))
         if st.button(BUTTON_LABEL, type="primary", key="pool_flow_scan",
                      use_container_width=True):
-            with st.spinner("Memindai listing Meteora (24H)…"):
-                st.session_state[RESULT_KEY] = manual_scan()
+            with st.spinner("Memindai listing Meteora (24H" + (" dan 12H" if short_on else "") + ")…"):
+                st.session_state[RESULT_KEY] = manual_scan(short_rule=short_on)
         result = st.session_state.get(RESULT_KEY)
         if not result:
             st.info("Belum di-scan. Tekan SCAN ALL.")

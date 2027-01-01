@@ -1,5 +1,14 @@
 # Kegiatan
 
+## Tombol Filter 12 jam di Scan ALL (2026-12-31, permintaan user)
+
+- Permintaan: tombol on/off untuk filter 12 jam. Mati = scan hanya fokus listing 24 jam.
+- UI: `st.toggle` "Filter 12 jam" di kartu Scan ALL (default = saklar global, nyala). Disimpan di `st.session_state` per sesi browser.
+- `pool_flow.scan_pools(short_rule=...)`: mati → listing 12 jam tidak diambil. Hasil membawa `short_rule`, dan tiap pool `item["short_rule"]`. `short_rule_of(item)` membaca flag itu; tanpa flag (alert terjadwal, tes lama) dipakai saklar global.
+- Syarat 12 jam (`fee_printer_rows`, `short_fail_reasons`) mengikuti flag scan. RINGKASAN dan caption menyesuaikan. Kolom 12 jam RINGKASAN hilang bila mati. Kolom 12 jam di FEE PRINTER tetap (permintaan sebelumnya) dan berisi "—".
+- Alert Telegram dan riwayat terjadwal tidak terpengaruh tombol. Mereka tetap memakai `FLOW_SHORT_RULE_ENABLED`.
+- Tes: `FilterDuaBelasJamTest` (`tests/test_pool_flow.py`), `test_toggle_*` (`tests/test_pool_flow_app.py`).
+
 ## FEE PRINTER: fee/TVL 12 jam minimal 1,5 % (2026-12-31, permintaan user)
 
 - Permintaan: ganti syarat fee/TVL 12 jam FEE PRINTER menjadi minimal 1,5 %.

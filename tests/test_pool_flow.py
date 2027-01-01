@@ -981,3 +981,34 @@ class FeePrinter12hTest(unittest.TestCase):
         self.assertEqual(pf.summary_rows(result), [])
         self.assertEqual(pf.summary_table_rows(result), [])
 
+
+
+class FilterDuaBelasJamTest(unittest.TestCase):
+    """Tombol Filter 12 jam (permintaan user, 2026-12-31): mati = scan hanya listing 24 jam."""
+
+    def _fetches(self, m):
+        return [c.kwargs.get("timeframe") for c in m.call_args_list]
+
+    def test_mati_tidak_mengambil_listing_12_jam(self):
+        rows = [_fp("A" * 44, fa=8.0, vol=2.0, symbol="ALPHA", mint="A" * 44)]
+        with mock.patch.object(pf, "fetch_listing", side_effect=lambda *a, **k: ([], [], False)) as m:
+            result = pf.scan_pools(listing=(rows, [], False), short_rule=False)
+        self.assertNotIn("12h", self._fetches(m))
+        self.assertFalse(result["short_rule"])
+        self.assertEqual([r["pool"] for r in pf.fee_printer_rows(result["passing"])], ["A" * 44])
+
+    def test_nyala_mengambil_listing_12_jam(self):
+        rows = [_fp("A" * 44, fa=8.0, vol=2.0, symbol="ALPHA", mint="A" * 44)]
+        with mock.patch.object(pf, "fetch_listing", side_effect=lambda *a, **k: ([], [], False)) as m:
+            result = pf.scan_pools(listing=(rows, [], False), short_rule=True)
+        self.assertIn("12h", self._fetches(m))
+        self.assertTrue(result["short_rule"])
+
+    def test_mati_mengabaikan_syarat_12_jam_global(self):
+        # Saklar global menyala, tetapi scan dimatikan lewat tombol: syarat 12 jam tidak dipakai.
+        row = _fp("A" * 44, fa=8.0, vol=2.0, symbol="ALPHA", mint="A" * 44)
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", True):
+            off = pf.scan_pools(listing=([row], [], False), short_rule=False)
+            on = pf.scan_pools(listing=([row], [], False), listing_short=([], [], False), short_rule=True)
+        self.assertEqual(len(pf.fee_printer_rows(off["passing"])), 1)
+        self.assertEqual(pf.fee_printer_rows(on["passing"]), [])  # tidak ada di listing 12 jam → gugur

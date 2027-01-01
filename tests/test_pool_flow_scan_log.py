@@ -150,9 +150,12 @@ class ShortReasonLogTest(unittest.TestCase):
         self.assertEqual(pool["short_reasons"], ["listing 12 jam belum lengkap, tidak bisa dicek"])
 
     def test_saklar_mati_tidak_mencatat_alasan_12_jam(self):
-        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False):
-            entry = pfl.scan_log_entry(self._scan([]), source="manual")
+        # Tombol Filter 12 jam mati: scan hanya 24 jam, tidak ada alasan 12 jam.
+        result = pf.scan_pools(listing=([ALPHA], [], False), short_rule=False)
+        entry = pfl.scan_log_entry(result, source="manual")
+        self.assertFalse(entry["short_rule"])
         self.assertEqual(entry["pools"][0]["short_reasons"], [])
+        self.assertEqual(entry["pools"][0]["short_fee_tvl"], None)
 
     def test_tabel_riwayat_menampilkan_kolom_dan_alasan_12_jam(self):
         html = ui._scan_log_pool_table_html({"pools": [self._pool(self._scan([]))]})
