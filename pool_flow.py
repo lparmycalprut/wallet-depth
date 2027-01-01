@@ -458,12 +458,21 @@ def short_reasons_from(short: dict | None, *, listed_complete: bool = True) -> l
     return reasons
 
 
+def short_rule_of(item: dict) -> bool:
+    """Apakah syarat 12 jam berlaku untuk pool/hasil ini.
+
+    Hasil scan membawa pilihan scan (``short_rule``, tombol Filter 12 jam di halaman). Tanpa itu, pakai saklar global
+    ``FLOW_SHORT_RULE_ENABLED`` (alert terjadwal dan tes lama).
+    """
+    return bool(item.get("short_rule", FLOW_SHORT_RULE_ENABLED))
+
+
 def short_fail_reasons(item: dict) -> list[str]:
     """Syarat 12 jam yang gagal untuk satu pool dari hasil scan. ``[]`` bila saklar 12 jam mati.
 
     Tidak masuk ``reasons`` (dan tidak mengubah ``passes``), supaya RINGKASAN, alert, dan urutan tidak berubah.
     """
-    if not FLOW_SHORT_RULE_ENABLED:
+    if not short_rule_of(item):
         return []
     return short_reasons_from(item.get("short"), listed_complete=item.get("short_complete", True))
 
@@ -669,12 +678,12 @@ def fee_tvl_desc_key(item: dict):
 
 
 def fee_printer_rows(passing: list) -> list:
-    """Pool FEE PRINTER: lolos ``fee_printer_ok`` (24 jam) dan, bila ``FLOW_SHORT_RULE_ENABLED``, ``short_fee_printer_ok`` (12 jam). Urut Fee/TVL 24 jam, lalu 12 jam, terbesar dulu.
+    """Pool FEE PRINTER: lolos ``fee_printer_ok`` (24 jam) dan, bila syarat 12 jam berlaku (``short_rule_of``), ``short_fee_printer_ok`` (12 jam). Urut Fee/TVL 24 jam, lalu 12 jam, terbesar dulu.
 
     Seri: urutan listing (sort stabil).
     """
     rows = [item for item in passing
-            if fee_printer_ok(item) and (not FLOW_SHORT_RULE_ENABLED or short_fee_printer_ok(item))]
+            if fee_printer_ok(item) and (not short_rule_of(item) or short_fee_printer_ok(item))]
     return sorted(rows, key=fee_printer_sort_key)
 
 
@@ -789,7 +798,7 @@ def most_crowded(result: dict):
 
 
 def _scan(rows: list, errors: list, truncated: bool, timeframe: str, *, rows_short: list | None = None,
-          short_complete: bool = True) -> dict:
+          short_complete: bool = True, short_rule: bool = True) -> dict:
     """Evaluasi baris listing (tanpa duplikat pool). ``passing`` = pool yang tidak kena blokir keamanan.
 
     ``rows_short`` = listing 12 jam. Metrik 12 jam tiap pool ada di ``short`` (``None`` bila pool tidak ada di listing itu).
@@ -809,10 +818,12 @@ def _scan(rows: list, errors: list, truncated: bool, timeframe: str, *, rows_sho
     for item in results:
         item["short"] = short_by_pool.get(item["pool"])
         item["short_complete"] = short_complete
+        item["short_rule"] = short_rule
     passing = sorted((r for r in results if r["passes"]), key=sort_key)
     return {
         "timeframe": timeframe,
         "timeframe_short": FLOW_SHORT_TIMEFRAME,
+        "short_rule": short_rule,  # syarat 12 jam berlaku untuk scan ini (tombol Filter 12 jam)
         "scanned_at": now_iso(),
         "listing_rows": len(rows),
         "listing_rows_short": len(rows_short or []),
@@ -825,24 +836,31 @@ def _scan(rows: list, errors: list, truncated: bool, timeframe: str, *, rows_sho
 
 
 def scan_pools(max_pages: int = FLOW_MAX_PAGES, *, listing: tuple | None = None,
-               listing_short: tuple | None = None, now_ms: float | None = None) -> dict:
-    """Scan lengkap: listing 24H dan listing 12H (keduanya dengan filter server) → cek keamanan → urutan.
+               listing_short: tuple | None = None, now_ms: float | None = None,
+               short_rule: bool | None = None) -> dict:
+    """Scan lengkap: listing 24H (dan 12H bila syarat 12 jam berlaku) → cek keamanan → urutan.
 
+    ``short_rule``: tombol Filter 12 jam. ``None`` = ikut saklar global ``FLOW_SHORT_RULE_ENABLED``.
+    Bila mati, listing 12H tidak diambil sama sekali (scan hanya 24H).
     ``listing`` dan ``listing_short`` = (rows, errors, truncated) untuk tes tanpa jaringan.
     ``now_ms`` (opsional): waktu acuan filter server, untuk tes.
     Listing 12H ikut tidak lengkap bila gagal; hasil lalu ditandai ``truncated``.
     """
+    short_on = FLOW_SHORT_RULE_ENABLED if short_rule is None else bool(short_rule)
     if listing is not None:
         rows, errors, truncated = listing
     else:
         rows, errors, truncated = fetch_listing(max_pages, server_filter=flow_server_filter(now_ms))
-    if listing_short is not None:
+    if not short_on:
+        rows_short, errors_short, truncated_short = [], [], False
+    elif listing_short is not None:
         rows_short, errors_short, truncated_short = listing_short
     else:
         rows_short, errors_short, truncated_short = fetch_listing(
             max_pages, timeframe=FLOW_SHORT_TIMEFRAME, server_filter=flow_server_filter(now_ms))
     return _scan(rows, [*errors, *errors_short], bool(truncated or truncated_short), FLOW_TIMEFRAME,
-                 rows_short=rows_short, short_complete=not (errors_short or truncated_short))
+                 rows_short=rows_short, short_complete=not (errors_short or truncated_short),
+                 short_rule=short_on)
 
 
 # ---------------------------------------------------------------------------

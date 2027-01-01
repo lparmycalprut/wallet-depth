@@ -208,6 +208,26 @@ class AppMainTest(unittest.TestCase):
         self.assertGreater(geser, fee_printer)
         self.assertLess(listing, len(order) - 1)
 
+    def test_toggle_filter_12_jam_default_nyala(self):
+        at = self._app()
+        toggle = next(t for t in at.toggle if t.label == "Filter 12 jam")
+        self.assertTrue(toggle.value)
+
+    def test_toggle_mati_scan_hanya_24_jam(self):
+        at = self._app()
+        next(t for t in at.toggle if t.label == "Filter 12 jam").set_value(False).run()
+        with mock.patch.object(pf, "fetch_listing", side_effect=lambda *a, **k: (LISTING, [], False)) as m:
+            next(b for b in at.button if b.label == "SCAN ALL").click().run()
+        self.assertFalse(at.exception)
+        self.assertNotIn("12h", [c.kwargs.get("timeframe") for c in m.call_args_list])
+        body = self._body(at)
+        self.assertIn("Filter 12 jam mati", body)
+        self.assertNotIn("lalu 12 jam", body)
+        summary = next(str(n.proto.srcdoc) for n in at.get("iframe")
+                       if "Asal tabel" in str(n.proto.srcdoc))
+        self.assertNotIn("Fee/TVL 12 jam", summary.split("<thead>", 1)[1].split("</thead>", 1)[0])
+        self.assertIn(FEE_A["pool_address"], summary)  # pool yang lolos 24 jam tetap tampil
+
     def test_peringatan_listing_terpotong_muncul_hanya_bila_terpotong(self):
         at = self._app()
         with mock.patch.object(pf, "fetch_listing", side_effect=lambda *a, **k: (LISTING, [], True)):

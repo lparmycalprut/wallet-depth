@@ -52,6 +52,7 @@ def scan_log_entry(result: dict, *, source: str) -> dict:
         "at": result.get("scanned_at"),
         "source": source,
         "timeframe": result.get("timeframe"),
+        "short_rule": pf.short_rule_of(result),  # syarat 12 jam berlaku untuk scan ini
         "listing_rows": result.get("listing_rows"),
         "listing_rows_short": result.get("listing_rows_short"),
         "candidates": result.get("candidates"),

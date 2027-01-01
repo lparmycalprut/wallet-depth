@@ -7,7 +7,7 @@ Aturan di sini mengikuti permintaan user 2026-11-24. Kalau kode berubah, perbaru
 
 ## 1. Sumber data: dua listing Meteora (24H dan 12H)
 
-Listing 24H adalah dasar tabel. Listing 12H (`timeframe=12h`, filter yang sama) ikut diambil. Syarat 12 jam aktif (`pool_flow.FLOW_SHORT_RULE_ENABLED = True`, permintaan user 2026-12-31; min fee/TVL 12 jam 1,5 %). Sebelumnya dimatikan (permintaan user 2026-12-29). Pool dicocokkan per alamat pool.
+Listing 24H adalah dasar tabel. Listing 12H (`timeframe=12h`, filter yang sama) ikut diambil bila tombol **Filter 12 jam** di halaman menyala (default nyala, permintaan user 2026-12-31). Mati = scan hanya listing 24H, tanpa syarat 12 jam, dan kolom 12 jam di RINGKASAN hilang (kolom di tabel FEE PRINTER tetap ada, berisi "—"). Pilihan tombol berlaku per sesi browser; alert Telegram tetap memakai saklar global `FLOW_SHORT_RULE_ENABLED`. Syarat 12 jam aktif (`pool_flow.FLOW_SHORT_RULE_ENABLED = True`, permintaan user 2026-12-31; min fee/TVL 12 jam 1,5 %). Sebelumnya dimatikan (permintaan user 2026-12-29). Pool dicocokkan per alamat pool.
 
 ```bash
 curl -s "https://pool-discovery-api.datapi.meteora.ag/pools?page_size=50&sort_by=fee_active_tvl_ratio%3Adesc&timeframe=24h&category=all&filter_by=base_token_has_critical_warnings%3Dfalse%26%26quote_token_has_critical_warnings%3Dfalse%26%26base_token_has_high_supply_concentration%3Dfalse%26%26base_token_has_high_single_ownership%3Dfalse%26%26pool_type%3Ddlmm%26%26base_token_created_at%3C%3D<NOW_MS>%26%26base_token_holders%3E%3D1500%26%26fee_pct%3E%3D0.5%26%26fee_tvl_ratio%3E%3D1"
