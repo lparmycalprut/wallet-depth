@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 3531,
+    "next_no": 3532,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -90,20 +90,12 @@
       "2GfkbMUwoLR9htJHb3zsQVHt965NkypUcGKgEokNpcHY": 3514,
       "BwFJ8E8VvWm35Q1gupVHevJUHAHt3qeMJpa8njAYW5YY": 3447,
       "JCi8SLNM498ThkwghmASMAqRnLEVUyWv5Y6L3pGXMRWQ": 3524,
-      "BLzXM35cc2RbhdkyMnhhfedyEWZ5vBoN36T2QMXXPCH9": 3530,
-      "HQzhuToTruMUCU9s9Y3FCujgZzKKGruuC53VCZv9sdXh": 3530,
-      "7SAbbAwb2kiHmu2wtJY41KKZkzjAoBAcrzfeSYghKMSg": 3530
+      "BLzXM35cc2RbhdkyMnhhfedyEWZ5vBoN36T2QMXXPCH9": 3531,
+      "HQzhuToTruMUCU9s9Y3FCujgZzKKGruuC53VCZv9sdXh": 3531,
+      "7SAbbAwb2kiHmu2wtJY41KKZkzjAoBAcrzfeSYghKMSg": 3531
     }
   },
   "alerts": [
-    {
-      "no": 3231,
-      "kind": "summary",
-      "at": "2026-12-29T07:07:17Z",
-      "pools": [
-        "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN"
-      ]
-    },
     {
       "no": 3232,
       "kind": "summary",
@@ -2843,29 +2835,39 @@
         "BLzXM35cc2RbhdkyMnhhfedyEWZ5vBoN36T2QMXXPCH9",
         "7SAbbAwb2kiHmu2wtJY41KKZkzjAoBAcrzfeSYghKMSg"
       ]
+    },
+    {
+      "no": 3531,
+      "kind": "summary",
+      "at": "2027-01-01T11:37:15Z",
+      "pools": [
+        "HQzhuToTruMUCU9s9Y3FCujgZzKKGruuC53VCZv9sdXh",
+        "BLzXM35cc2RbhdkyMnhhfedyEWZ5vBoN36T2QMXXPCH9",
+        "7SAbbAwb2kiHmu2wtJY41KKZkzjAoBAcrzfeSYghKMSg"
+      ]
     }
   ],
   "summary_snapshot": {
     "HQzhuToTruMUCU9s9Y3FCujgZzKKGruuC53VCZv9sdXh": {
       "symbol": "Max",
       "label": "FEE PRINTER",
-      "fee_tvl": 14.1535901966218,
-      "excess": 0.076155638,
-      "net": -30251.074655545133
+      "fee_tvl": 13.867146116291204,
+      "excess": 0.073939586,
+      "net": -30391.24374434515
     },
     "BLzXM35cc2RbhdkyMnhhfedyEWZ5vBoN36T2QMXXPCH9": {
       "symbol": "PCT",
       "label": "FEE PRINTER",
-      "fee_tvl": 8.985600230962847,
-      "excess": -0.025234838,
-      "net": 6809.530046268963
+      "fee_tvl": 8.951512748542546,
+      "excess": -0.024250647,
+      "net": 6754.94361945385
     },
     "7SAbbAwb2kiHmu2wtJY41KKZkzjAoBAcrzfeSYghKMSg": {
       "symbol": "OBLIT",
       "label": "FEE PRINTER",
-      "fee_tvl": 7.278883761110872,
-      "excess": 0.063119397,
-      "net": 23335.345961293613
+      "fee_tvl": 7.235691154693975,
+      "excess": 0.063336609,
+      "net": 23471.473972465785
     }
   }
 }
