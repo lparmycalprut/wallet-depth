@@ -883,7 +883,7 @@ class FeePrinter12hTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user, 2026-12-31): fee/TVL 12 jam ≥ 2,5 % dan
+    """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user, 2026-12-31): fee/TVL 12 jam ≥ 1,5 % dan
     selisih fee/volume 12 jam dalam ±0,1 (inklusif). Syarat 24 jam tetap berlaku."""
 
     def _short_row(self, *, ftvl=3.0, excess=0.0, pool=SHORT_POOL):
@@ -896,11 +896,15 @@ class FeePrinter12hTest(unittest.TestCase):
         item["short"] = pf.short_metrics(short_row) if short_row is not None else None
         return item
 
-    def test_fee_tvl_12j_tepat_2_5_lolos(self):
-        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=2.5))))
+    def test_fee_tvl_12j_tepat_1_5_lolos(self):
+        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=1.5))))
 
-    def test_fee_tvl_12j_di_bawah_2_5_gugur(self):
-        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=2.49))))
+    def test_fee_tvl_12j_di_bawah_1_5_gugur(self):
+        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=1.49))))
+
+    def test_fee_tvl_12j_2_5_lolos_setelah_ambang_diturunkan(self):
+        # 2026-12-31: ambang 12 jam diturunkan dari 2,5 % ke 1,5 %.
+        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=2.5))))
 
     def test_fee_tvl_12j_kosong_gugur(self):
         self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(ftvl=None))))

@@ -1,5 +1,13 @@
 # Kegiatan
 
+## FEE PRINTER: fee/TVL 12 jam minimal 1,5 % (2026-12-31, permintaan user)
+
+- Permintaan: ganti syarat fee/TVL 12 jam FEE PRINTER menjadi minimal 1,5 %.
+- `pool_flow.FLOW_SHORT_MIN_FEE_TVL` 2,5 → 1,5 (inklusif). Dipakai `short_fee_printer_ok`, `short_reasons_from` (alasan gugur dan keluar), dan caption UI.
+- Filter server 12 jam tidak berubah (`FLOW_SERVER_MIN_FEE_TVL` 1 %), jadi ambang 1,5 % tetap di atas batas server.
+- Dokumen (`AGENTS.md`, `docs/pool_flow_scan.md`) dan tes diperbarui. Tes batas: 1,5 lolos, 1,49 gugur.
+- Pytest penuh 852 lolos.
+
 ## Alasan gugur lengkap di riwayat scan manual (2026-12-31, permintaan user)
 
 - Masalah: di RIWAYAT SCAN MANUAL banyak pool tidak lolos FEE PRINTER tetapi kolom "Alasan gugur" kosong ("—"). Penyebabnya: `evaluate_pool` hanya mengisi `reasons` untuk keamanan, TVL, dan data kosong. Syarat Fee/TVL 24 jam dan selisih fee/volume hanya ada di `exit_reasons`, jadi tidak tercatat saat scan.

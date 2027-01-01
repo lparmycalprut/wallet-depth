@@ -240,10 +240,10 @@ class ShortRuleReasonTest(unittest.TestCase):
         patcher.start()
         self.addCleanup(patcher.stop)
 
-    def test_fee_tvl_12j_di_bawah_2_5_keluar_dengan_angka(self):
+    def test_fee_tvl_12j_di_bawah_1_5_keluar_dengan_angka(self):
         row = _fp_row(X, "XRAY", ftvl=6.0)
         short = _fp_row(X, "XRAY", ftvl=1.0)
-        self.assertEqual(pf.exit_reasons(row, short), ["Fee/TVL 12 jam 1,00 % di bawah 2,5 %"])
+        self.assertEqual(pf.exit_reasons(row, short), ["Fee/TVL 12 jam 1,00 % di bawah 1,5 %"])
 
     def test_tidak_ada_di_listing_12j(self):
         self.assertEqual(pf.exit_reasons(_fp_row(X, "XRAY", ftvl=6.0), None), ["tidak ada di listing 12 jam"])
@@ -259,7 +259,7 @@ class ShortRuleReasonTest(unittest.TestCase):
         pfh.record_summary(state, _result([_fp_row(X, "XRAY", ftvl=6.0)]))
         recheck = _recheck([_fp_row(X, "XRAY", ftvl=6.0)], [_fp_row(X, "XRAY", ftvl=1.0)])
         events = pfh.record_summary(state, _result([]), recheck=recheck)
-        self.assertEqual(events[0]["reason"], "Fee/TVL 12 jam 1,00 % di bawah 2,5 %")
+        self.assertEqual(events[0]["reason"], "Fee/TVL 12 jam 1,00 % di bawah 1,5 %")
 
 
 class FetchPoolCheckTest(unittest.TestCase):
