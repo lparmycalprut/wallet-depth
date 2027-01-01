@@ -413,6 +413,40 @@ def _usd_plain(value: float) -> str:
     return f"${value:,.0f}".replace(",", ".")
 
 
+def short_reasons_from(short: dict | None, *, listed_complete: bool = True) -> list[str]:
+    """Syarat 12 jam yang gagal dari metrik 12 jam (``short_metrics``), ``[]`` bila tidak ada yang gagal.
+
+    ``None`` = pool tidak ada di listing 12 jam. Bila listing 12 jam sendiri tidak lengkap
+    (``listed_complete`` False), alasannya ditulis sebagai data belum lengkap, bukan sebagai pool yang tidak ada.
+    Dipakai ``exit_reasons`` dan catatan scan manual (``pool_flow_scan_log``).
+    """
+    if short is None:
+        if not listed_complete:
+            return ["listing 12 jam belum lengkap, tidak bisa dicek"]
+        return ["tidak ada di listing 12 jam"]
+    reasons: list[str] = []
+    short_tvl = short.get("fee_tvl")
+    if short_tvl is None or short_tvl < FLOW_SHORT_MIN_FEE_TVL:
+        reasons.append(f"Fee/TVL 12 jam {_plain2(short_tvl) + ' %' if short_tvl is not None else 'kosong'}"
+                       f" di bawah {_plain2(FLOW_SHORT_MIN_FEE_TVL, 1)} %")
+    short_excess = fee_volume_excess(short)
+    if short_excess is not None and not FLOW_MIN_FEE_VOLUME_EXCESS <= short_excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
+        side = "di atas" if short_excess > FLOW_MAX_FEE_VOLUME_EXCESS else "di bawah"
+        limit = FLOW_MAX_FEE_VOLUME_EXCESS if short_excess > FLOW_MAX_FEE_VOLUME_EXCESS else FLOW_MIN_FEE_VOLUME_EXCESS
+        reasons.append(f"selisih fee/volume 12 jam − tarif {_signed2(short_excess)} {side} batas {_signed2(limit)}")
+    return reasons
+
+
+def short_fail_reasons(item: dict) -> list[str]:
+    """Syarat 12 jam yang gagal untuk satu pool dari hasil scan. ``[]`` bila saklar 12 jam mati.
+
+    Tidak masuk ``reasons`` (dan tidak mengubah ``passes``), supaya RINGKASAN, alert, dan urutan tidak berubah.
+    """
+    if not FLOW_SHORT_RULE_ENABLED:
+        return []
+    return short_reasons_from(item.get("short"), listed_complete=item.get("short_complete", True))
+
+
 def exit_reasons(row: dict, short_row: dict | None = None) -> list[str]:
     """Semua syarat yang gagal, dihitung dari data satu pool (``[]`` bila tidak ada yang gagal).
 
@@ -458,20 +492,8 @@ def exit_reasons(row: dict, short_row: dict | None = None) -> list[str]:
     elif excess is None and (item.get("activity") or {}).get("volume") == 0:
         reasons.append("volume 24 jam 0, fee/volume tidak bisa dihitung")
 
-    if FLOW_SHORT_RULE_ENABLED:  # syarat tambahan 12 jam (saklar; dinonaktifkan 2026-12-29)
-        if short_row is None:
-            reasons.append("tidak ada di listing 12 jam")
-        else:
-            short_item = {"short": short_metrics(short_row)}
-            short_tvl = short_item["short"]["fee_tvl"]
-            if short_tvl is None or short_tvl < FLOW_SHORT_MIN_FEE_TVL:
-                reasons.append(f"Fee/TVL 12 jam {_plain2(short_tvl) + ' %' if short_tvl is not None else 'kosong'}"
-                               f" di bawah {_plain2(FLOW_SHORT_MIN_FEE_TVL, 1)} %")
-            short_excess = short_fee_volume_excess(short_item)
-            if short_excess is not None and not FLOW_MIN_FEE_VOLUME_EXCESS <= short_excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
-                side = "di atas" if short_excess > FLOW_MAX_FEE_VOLUME_EXCESS else "di bawah"
-                limit = FLOW_MAX_FEE_VOLUME_EXCESS if short_excess > FLOW_MAX_FEE_VOLUME_EXCESS else FLOW_MIN_FEE_VOLUME_EXCESS
-                reasons.append(f"selisih fee/volume 12 jam − tarif {_signed2(short_excess)} {side} batas {_signed2(limit)}")
+    if FLOW_SHORT_RULE_ENABLED:  # syarat tambahan 12 jam (saklar)
+        reasons.extend(short_reasons_from(short_metrics(short_row) if short_row is not None else None))
 
     missing = missing_required_data(item)
     if missing:
@@ -756,7 +778,8 @@ def most_crowded(result: dict):
     }
 
 
-def _scan(rows: list, errors: list, truncated: bool, timeframe: str, *, rows_short: list | None = None) -> dict:
+def _scan(rows: list, errors: list, truncated: bool, timeframe: str, *, rows_short: list | None = None,
+          short_complete: bool = True) -> dict:
     """Evaluasi baris listing (tanpa duplikat pool). ``passing`` = pool yang tidak kena blokir keamanan.
 
     ``rows_short`` = listing 12 jam. Metrik 12 jam tiap pool ada di ``short`` (``None`` bila pool tidak ada di listing itu).
@@ -775,6 +798,7 @@ def _scan(rows: list, errors: list, truncated: bool, timeframe: str, *, rows_sho
     results = [evaluate_pool(row) for row in unique.values()]
     for item in results:
         item["short"] = short_by_pool.get(item["pool"])
+        item["short_complete"] = short_complete
     passing = sorted((r for r in results if r["passes"]), key=sort_key)
     return {
         "timeframe": timeframe,
@@ -808,7 +832,7 @@ def scan_pools(max_pages: int = FLOW_MAX_PAGES, *, listing: tuple | None = None,
         rows_short, errors_short, truncated_short = fetch_listing(
             max_pages, timeframe=FLOW_SHORT_TIMEFRAME, server_filter=flow_server_filter(now_ms))
     return _scan(rows, [*errors, *errors_short], bool(truncated or truncated_short), FLOW_TIMEFRAME,
-                 rows_short=rows_short)
+                 rows_short=rows_short, short_complete=not (errors_short or truncated_short))
 
 
 # ---------------------------------------------------------------------------

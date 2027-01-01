@@ -110,3 +110,52 @@ class ReadScanLogTest(unittest.TestCase):
         self.assertNotIn("<b>X</b>", ui._scan_log_pool_table_html(entry))
         self.assertIn("&lt;b&gt;X&lt;/b&gt;", ui._scan_log_pool_table_html(entry))
         self.assertIn("Syarat 24 jam", ui._scan_log_pool_table_html(entry))
+
+
+class ShortReasonLogTest(unittest.TestCase):
+    """Alasan syarat 12 jam ikut tercatat di riwayat scan manual (permintaan user, 2026-12-31)."""
+
+    def _scan(self, short_rows, short_errors=()):
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", True):
+            return pf.scan_pools(listing=([ALPHA], [], False),
+                                 listing_short=(list(short_rows), list(short_errors), False))
+
+    def _pool(self, result, symbol="ALPHA"):
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", True):
+            entry = pfl.scan_log_entry(result, source="manual")
+        return next(p for p in entry["pools"] if p["symbol"] == symbol)
+
+    def test_pool_tanpa_listing_12_jam_tercatat_alasannya(self):
+        pool = self._pool(self._scan([]))
+        self.assertFalse(pool["short_listed"])
+        self.assertEqual(pool["short_reasons"], ["tidak ada di listing 12 jam"])
+        self.assertTrue(pool["passes"])  # alasan 12 jam tidak mengubah keamanan/passes
+        self.assertEqual(pool["reasons"], [])
+
+    def test_fee_tvl_12_jam_rendah_tercatat(self):
+        short = mirror_short([ALPHA])[0]
+        short[0]["fee_tvl_ratio"] = 2.0  # di bawah 2,5 %
+        pool = self._pool(self._scan(short))
+        self.assertTrue(pool["short_listed"])
+        self.assertEqual(pool["short_reasons"], ["Fee/TVL 12 jam 2,00 % di bawah 2,5 %"])
+        self.assertAlmostEqual(pool["short_fee_tvl"], 2.0)
+
+    def test_pool_lolos_12_jam_tanpa_alasan(self):
+        pool = self._pool(self._scan(mirror_short([ALPHA])[0]))
+        self.assertTrue(pool["short_listed"])
+        self.assertEqual(pool["short_reasons"], [])
+
+    def test_listing_12_jam_tidak_lengkap_bukan_pool_tidak_ada(self):
+        pool = self._pool(self._scan([], short_errors=["gagal"]))
+        self.assertEqual(pool["short_reasons"], ["listing 12 jam belum lengkap, tidak bisa dicek"])
+
+    def test_saklar_mati_tidak_mencatat_alasan_12_jam(self):
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False):
+            entry = pfl.scan_log_entry(self._scan([]), source="manual")
+        self.assertEqual(entry["pools"][0]["short_reasons"], [])
+
+    def test_tabel_riwayat_menampilkan_kolom_dan_alasan_12_jam(self):
+        html = ui._scan_log_pool_table_html({"pools": [self._pool(self._scan([]))]})
+        self.assertIn("Fee/TVL 12 jam", html)
+        self.assertIn("Selisih fee/volume 12 jam", html)
+        self.assertIn("tidak ada di listing 12 jam", html)

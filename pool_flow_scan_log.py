@@ -28,6 +28,8 @@ def _pool_entry(item: dict, fee_printer_pools: set) -> dict:
         "excess": pf.fee_volume_excess(item),
         "short_fee_tvl": short.get("fee_tvl") if short else None,
         "short_excess": pf.fee_volume_excess(short) if short else None,
+        "short_listed": short is not None,  # ada di listing 12 jam
+        "short_reasons": pf.short_fail_reasons(item),  # syarat 12 jam yang gagal (tidak masuk ``reasons``)
         "tvl": item.get("tvl"),
         "active_tvl": item.get("active_tvl"),
         "holders": item.get("holders"),

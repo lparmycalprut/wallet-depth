@@ -495,8 +495,9 @@ def manual_scan() -> dict:
 
 SCAN_LOG_HEADERS = ["Waktu (UTC)", "Timeframe", "Baris listing", "Pool dievaluasi", "FEE PRINTER",
                     "Halaman listing gagal", "Terpotong"]
-SCAN_LOG_POOL_HEADERS = ["Token / pool", "Fee/TVL 24 jam", "Selisih fee/volume − tarif", "TVL", "Holders",
-                         "Net deposit", "Lolos keamanan", "Syarat 24 jam", "FEE PRINTER", "Alasan gugur"]
+SCAN_LOG_POOL_HEADERS = ["Token / pool", "Fee/TVL 24 jam", "Selisih fee/volume − tarif", "Fee/TVL 12 jam",
+                         "Selisih fee/volume 12 jam", "TVL", "Holders", "Net deposit", "Lolos keamanan",
+                         "Syarat 24 jam", "FEE PRINTER", "Alasan gugur"]
 SCAN_LOG_BLUE = "rgba(59,130,246,.85)"
 
 
@@ -526,11 +527,14 @@ def _scan_log_pool_table_html(entry: dict) -> str:
     """Nilai tiap pool pada satu scan manual, dengan alasan gugur bila ada."""
     body = []
     for pool in entry.get("pools") or []:
-        reasons = [str(r) for r in (pool.get("reasons") or []) if r]
+        # Alasan 12 jam (``short_reasons``) ditampilkan bersama alasan 24 jam dan keamanan.
+        reasons = [str(r) for r in [*(pool.get("reasons") or []), *(pool.get("short_reasons") or [])] if r]
         cells = [
             _html.escape(f"{pool.get('symbol') or '—'} · {pool.get('pool') or ''}"),
             _html.escape(pf.fmt_pct2(pool.get("fee_tvl"))),
             _html.escape(pf.fmt_pct2(pool.get("excess"))),
+            _html.escape(pf.fmt_pct2(pool.get("short_fee_tvl"))),
+            _html.escape(pf.fmt_pct2(pool.get("short_excess"))),
             _html.escape(pf.fmt_usd(pool.get("tvl"))),
             _html.escape(pf.fmt_int(pool.get("holders"))),
             _html.escape(pf.fmt_usd(pool.get("net_deposits"))),
