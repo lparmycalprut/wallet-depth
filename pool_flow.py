@@ -414,6 +414,25 @@ def _usd_plain(value: float) -> str:
     return f"${value:,.0f}".replace(",", ".")
 
 
+def fee_printer_24h_reasons(item: dict) -> list[str]:
+    """Syarat 24 jam FEE PRINTER yang gagal untuk satu pool, sebagai teks alasan (``[]`` bila tidak ada).
+
+    Sumber yang sama untuk alasan keluar RINGKASAN (``exit_reasons``) dan catatan scan manual, supaya alasannya
+    tidak berbeda. Data kosong (tarif, fee, volume, fee/TVL) sudah dilaporkan sebagai ``data kosong dari server``
+    di ``reasons``, jadi di sini hanya kasus volume 0 yang ditambahkan.
+    """
+    reasons: list[str] = []
+    fee_tvl = item.get("fee_tvl")
+    if fee_tvl is not None and fee_tvl < FLOW_MIN_FEE_TVL:
+        reasons.append(f"Fee/TVL 24 jam {_plain2(fee_tvl)} % di bawah {FLOW_MIN_FEE_TVL:g} %")
+    excess = fee_volume_excess(item)
+    if excess is not None and excess > FLOW_MAX_FEE_VOLUME_EXCESS:
+        reasons.append(f"selisih fee/volume − tarif {_signed2(excess)} di atas batas {_signed2(FLOW_MAX_FEE_VOLUME_EXCESS)}")
+    elif excess is None and (item.get("activity") or {}).get("volume") == 0:
+        reasons.append("volume 24 jam 0, fee/volume tidak bisa dihitung")
+    return reasons
+
+
 def short_reasons_from(short: dict | None, *, listed_complete: bool = True) -> list[str]:
     """Syarat 12 jam yang gagal dari metrik 12 jam (``short_metrics``), ``[]`` bila tidak ada yang gagal.
 
@@ -431,7 +450,9 @@ def short_reasons_from(short: dict | None, *, listed_complete: bool = True) -> l
         reasons.append(f"Fee/TVL 12 jam {_plain2(short_tvl) + ' %' if short_tvl is not None else 'kosong'}"
                        f" di bawah {_plain2(FLOW_SHORT_MIN_FEE_TVL, 1)} %")
     short_excess = fee_volume_excess(short)
-    if short_excess is not None and short_excess > FLOW_MAX_FEE_VOLUME_EXCESS:
+    if short_excess is None:
+        reasons.append("fee/volume 12 jam atau tarif dasar 12 jam kosong")
+    elif short_excess > FLOW_MAX_FEE_VOLUME_EXCESS:
         reasons.append(f"selisih fee/volume 12 jam − tarif {_signed2(short_excess)} di atas batas "
                        f"{_signed2(FLOW_MAX_FEE_VOLUME_EXCESS)}")
     return reasons
@@ -478,15 +499,7 @@ def exit_reasons(row: dict, short_row: dict | None = None) -> list[str]:
     tvl = item.get("tvl")
     if tvl is not None and tvl < FLOW_MIN_TVL:
         reasons.append(f"TVL {_usd_plain(tvl)} di bawah {_usd_plain(FLOW_MIN_TVL)}")
-    fee_tvl = item.get("fee_tvl")
-    if fee_tvl is not None and fee_tvl < FLOW_MIN_FEE_TVL:
-        reasons.append(f"Fee/TVL 24 jam {_plain2(fee_tvl)} % di bawah {FLOW_MIN_FEE_TVL:g} %")
-
-    excess = fee_volume_excess(item)
-    if excess is not None and excess > FLOW_MAX_FEE_VOLUME_EXCESS:
-        reasons.append(f"selisih fee/volume − tarif {_signed2(excess)} di atas batas {_signed2(FLOW_MAX_FEE_VOLUME_EXCESS)}")
-    elif excess is None and (item.get("activity") or {}).get("volume") == 0:
-        reasons.append("volume 24 jam 0, fee/volume tidak bisa dihitung")
+    reasons.extend(fee_printer_24h_reasons(item))
 
     if FLOW_SHORT_RULE_ENABLED:  # syarat tambahan 12 jam (saklar)
         reasons.extend(short_reasons_from(short_metrics(short_row) if short_row is not None else None))

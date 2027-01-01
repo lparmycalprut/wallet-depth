@@ -38,7 +38,8 @@ def _pool_entry(item: dict, fee_printer_pools: set) -> dict:
         "passes": bool(item.get("passes")),  # lolos keamanan (blokir mint/freeze, top holders)
         "rule_24h": pf.fee_printer_ok(item),  # lolos syarat 24 jam FEE PRINTER (Fee/TVL 24 jam dan selisih)
         "fee_printer": item.get("pool") in fee_printer_pools,
-        "reasons": list(item.get("reasons") or []),
+        # Alasan gugur lengkap: keamanan/TVL/data (``reasons``) + syarat 24 jam FEE PRINTER yang gagal.
+        "reasons": [*(item.get("reasons") or []), *pf.fee_printer_24h_reasons(item)],
         "warnings": list(item.get("warnings") or []),
     }
 
