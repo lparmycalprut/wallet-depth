@@ -46,8 +46,8 @@ FLOW_SERVER_MIN_FEE_TVL = 1  # fee/TVL 24 jam minimal (%) di filter server (perm
 FLOW_MIN_TVL = 5_000  # USD, inklusif
 FLOW_MIN_FEE_TVL = 5  # % — fee/TVL 24H minimal (inklusif), syarat FEE PRINTER (permintaan user, 2026-12-31; sebelumnya 3 sejak 2026-12-13)
 FLOW_SHORT_TIMEFRAME = "12h"  # listing kedua: syarat tambahan FEE PRINTER (permintaan user)
-FLOW_SHORT_MIN_FEE_TVL = 2.5  # % — fee/TVL 12 jam minimal (inklusif), syarat tambahan FEE PRINTER (permintaan user, 2026-12-31; sebelumnya 1,5)
-# Saklar syarat 12 jam. True = FEE PRINTER cek fee/TVL 12 jam minimal 2,5 % dan selisih fee/volume 12 jam ±0,1
+FLOW_SHORT_MIN_FEE_TVL = 1.5  # % — fee/TVL 12 jam minimal (inklusif), syarat tambahan FEE PRINTER (permintaan user, 2026-12-31; sebelumnya 2,5)
+# Saklar syarat 12 jam. True = FEE PRINTER cek fee/TVL 12 jam minimal 1,5 % dan selisih fee/volume 12 jam ≤ +0,1
 # (permintaan user, 2026-12-31; sebelumnya False sejak 2026-12-29).
 FLOW_SHORT_RULE_ENABLED = True
 
@@ -641,7 +641,7 @@ def short_fee_volume_excess(item: dict):
 def short_fee_printer_ok(item: dict) -> bool:
     """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user), inklusif:
 
-    - fee/TVL 12 jam ≥ 2,5 % (data kosong berarti gugur),
+    - fee/TVL 12 jam ≥ 1,5 % (data kosong berarti gugur),
     - fee/volume − tarif dasar 12 jam ≤ +0,1 poin persentase, inklusif, tanpa batas bawah (2026-12-31).
     Pool yang tidak ada di listing 12 jam gugur.
     """

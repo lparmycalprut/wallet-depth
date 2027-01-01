@@ -134,11 +134,11 @@ class ShortReasonLogTest(unittest.TestCase):
 
     def test_fee_tvl_12_jam_rendah_tercatat(self):
         short = mirror_short([ALPHA])[0]
-        short[0]["fee_tvl_ratio"] = 2.0  # di bawah 2,5 %
+        short[0]["fee_tvl_ratio"] = 1.0  # di bawah 1,5 %
         pool = self._pool(self._scan(short))
         self.assertTrue(pool["short_listed"])
-        self.assertEqual(pool["short_reasons"], ["Fee/TVL 12 jam 2,00 % di bawah 2,5 %"])
-        self.assertAlmostEqual(pool["short_fee_tvl"], 2.0)
+        self.assertEqual(pool["short_reasons"], ["Fee/TVL 12 jam 1,00 % di bawah 1,5 %"])
+        self.assertAlmostEqual(pool["short_fee_tvl"], 1.0)
 
     def test_pool_lolos_12_jam_tanpa_alasan(self):
         pool = self._pool(self._scan(mirror_short([ALPHA])[0]))
