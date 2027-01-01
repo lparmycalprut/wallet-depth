@@ -2844,13 +2844,5 @@
       ]
     }
   ],
-  "summary_snapshot": {
-    "BLzXM35cc2RbhdkyMnhhfedyEWZ5vBoN36T2QMXXPCH9": {
-      "symbol": "PCT",
-      "label": "FEE PRINTER",
-      "fee_tvl": 11.496237877583331,
-      "excess": 0.060253158,
-      "net": -458.57844524925895
-    }
-  }
+  "summary_snapshot": {}
 }
