@@ -1,5 +1,14 @@
 # Kegiatan
 
+## FEE PRINTER: tanpa batas bawah selisih fee/volume, hanya ≤ +0,1 (2026-12-31, permintaan user)
+
+- Permintaan: FEE PRINTER tidak lagi dibatasi band minus. Yang penting selisih fee/volume − tarif dasar di bawah 0,1.
+- `pool_flow.FLOW_MIN_FEE_VOLUME_EXCESS` (−0,1) dihapus. `fee_printer_ok` dan `short_fee_printer_ok` memakai `excess <= FLOW_MAX_FEE_VOLUME_EXCESS` (+0,1, inklusif). Berlaku untuk 24 jam dan 12 jam.
+- Alasan gugur (`exit_reasons`, `short_reasons_from`) hanya menyebut batas atas. SELISIH BESAR dan LAGI TRENDING tidak berubah (keduanya memakai batas atas yang sama).
+- Tafsir yang dipakai: "di bawah 0,1" dibaca inklusif (≤ +0,1), sama dengan batas inklusif sebelumnya. Belum dikonfirmasi user.
+- Teks UI (caption Scan ALL, caption FEE PRINTER, tabel) dan dokumen diperbarui.
+- Tes: `FeePrinterRuleTest`, `FeeVolumeExcessRuleTest`, `FeePrinter12hTest`, tes keluar di `test_pool_flow_history`, dan caption di `test_pool_flow_app`.
+
 ## Riwayat scan manual mencatat syarat 12 jam (2026-12-31, permintaan user)
 
 - Permintaan: pool yang tidak masuk FEE PRINTER (contoh Max) tidak punya keterangan di riwayat. Alasan 12 jam harus tercatat.

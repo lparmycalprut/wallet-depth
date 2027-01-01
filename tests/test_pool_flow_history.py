@@ -121,13 +121,13 @@ class RecordSummaryTest(unittest.TestCase):
         self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
         self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif +0,50 di atas batas +0,10")
 
-    def test_selisih_turun_di_bawah_minus_0_1_keluar_dengan_alasan(self):
+    def test_selisih_turun_di_bawah_minus_0_1_tetap_fee_printer(self):
+        # 2026-12-31: tidak ada batas bawah, jadi selisih −0,5 tidak menyebabkan pool keluar.
         state = pf.empty_state()
         pfh.record_summary(state, _result([_fp_row(X, "XRAY", excess=0.05)]))  # FEE PRINTER
-        bad = _fp_row(X, "XRAY", excess=-0.5)
-        events = pfh.record_summary(state, _result([bad]), recheck=_recheck([bad]))
-        self.assertEqual(_keys(events), [(pfh.EVENT_OUT, "XRAY")])
-        self.assertEqual(events[0]["reason"], "selisih fee/volume − tarif -0,50 di bawah batas -0,10")
+        low = _fp_row(X, "XRAY", excess=-0.5)
+        events = pfh.record_summary(state, _result([low]), recheck=_recheck([low]))
+        self.assertEqual(events, [])
 
     def test_pool_lolos_saat_dicek_ulang_tanpa_penyebab_tidak_ditebak(self):
         state = pf.empty_state()

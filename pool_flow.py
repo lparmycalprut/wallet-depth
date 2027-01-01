@@ -4,7 +4,7 @@
 FEE PRINTER (permintaan user, 2026-11-24):
 - Listing Meteora pool-discovery, timeframe 24h, kategori top, dengan filter server
   (``flow_server_filter``, curl user) dan dua batas waktu yang dihitung ulang tiap scan.
-- Syarat lokal (sejak 2026-12-24; Fee/TVL 5 % sejak 2026-12-31): fee/TVL 24H ≥ 5 % dan fee/volume − tarif dasar antara −0,1 dan +0,1 poin persentase (inklusif).
+- Syarat lokal (sejak 2026-12-24; Fee/TVL 5 % sejak 2026-12-31): fee/TVL 24H ≥ 5 % dan fee/volume − tarif dasar ≤ +0,1 poin persentase (inklusif; batas bawah dihapus 2026-12-31, permintaan user).
   Net deposit hanya data, bukan filter. RINGKASAN hanya memuat FEE PRINTER (LAGI TRENDING tidak dimasukkan, permintaan user 2026-12-31); alert Telegram sama. SELISIH BESAR (di luar ±0,1) ada di tabel terpisah di halaman.
 - Keamanan tetap: blokir bila mint/freeze authority aktif atau top holders > 30 %.
 - Urutan: Fee/TVL terbesar dulu (permintaan user, 2026-11-30).
@@ -33,8 +33,9 @@ FLOW_CATEGORY = "all"  # kategori all (curl user, 2026-12-31; sebelumnya top)
 FLOW_SORT_BY = "fee_active_tvl_ratio:desc"  # urutan listing (curl user, 2026-12-31)
 
 # FEE PRINTER (permintaan user, 2026-11-24; sejak 2026-11-30 hanya fee/volume). Syarat lokal, di luar filter server:
-FLOW_MAX_FEE_VOLUME_EXCESS = 0.1  # poin persentase — fee/volume − tarif dasar maksimal (inklusif)
-FLOW_MIN_FEE_VOLUME_EXCESS = -0.1  # poin persentase — fee/volume − tarif dasar minimal (inklusif); band ±0,1 (permintaan user, 2026-12-24)
+# poin persentase — fee/volume − tarif dasar maksimal (inklusif). FEE PRINTER hanya memakai batas ini (permintaan user,
+# 2026-12-31: batas bawah −0,1 dihapus). SELISIH BESAR dan LAGI TRENDING juga memakai batas ini.
+FLOW_MAX_FEE_VOLUME_EXCESS = 0.1
 
 # Filter server (curl user, 2026-12-31). Batas waktu token dihitung ulang tiap scan (lihat flow_server_filter).
 FLOW_SERVER_MIN_HOLDERS = 1_500  # holder token base
@@ -430,10 +431,9 @@ def short_reasons_from(short: dict | None, *, listed_complete: bool = True) -> l
         reasons.append(f"Fee/TVL 12 jam {_plain2(short_tvl) + ' %' if short_tvl is not None else 'kosong'}"
                        f" di bawah {_plain2(FLOW_SHORT_MIN_FEE_TVL, 1)} %")
     short_excess = fee_volume_excess(short)
-    if short_excess is not None and not FLOW_MIN_FEE_VOLUME_EXCESS <= short_excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
-        side = "di atas" if short_excess > FLOW_MAX_FEE_VOLUME_EXCESS else "di bawah"
-        limit = FLOW_MAX_FEE_VOLUME_EXCESS if short_excess > FLOW_MAX_FEE_VOLUME_EXCESS else FLOW_MIN_FEE_VOLUME_EXCESS
-        reasons.append(f"selisih fee/volume 12 jam − tarif {_signed2(short_excess)} {side} batas {_signed2(limit)}")
+    if short_excess is not None and short_excess > FLOW_MAX_FEE_VOLUME_EXCESS:
+        reasons.append(f"selisih fee/volume 12 jam − tarif {_signed2(short_excess)} di atas batas "
+                       f"{_signed2(FLOW_MAX_FEE_VOLUME_EXCESS)}")
     return reasons
 
 
@@ -483,12 +483,8 @@ def exit_reasons(row: dict, short_row: dict | None = None) -> list[str]:
         reasons.append(f"Fee/TVL 24 jam {_plain2(fee_tvl)} % di bawah {FLOW_MIN_FEE_TVL:g} %")
 
     excess = fee_volume_excess(item)
-    if excess is not None and not FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS:
-        if excess > FLOW_MAX_FEE_VOLUME_EXCESS:
-            side, limit = "di atas", FLOW_MAX_FEE_VOLUME_EXCESS
-        else:
-            side, limit = "di bawah", FLOW_MIN_FEE_VOLUME_EXCESS
-        reasons.append(f"selisih fee/volume − tarif {_signed2(excess)} {side} batas {_signed2(limit)}")
+    if excess is not None and excess > FLOW_MAX_FEE_VOLUME_EXCESS:
+        reasons.append(f"selisih fee/volume − tarif {_signed2(excess)} di atas batas {_signed2(FLOW_MAX_FEE_VOLUME_EXCESS)}")
     elif excess is None and (item.get("activity") or {}).get("volume") == 0:
         reasons.append("volume 24 jam 0, fee/volume tidak bisa dihitung")
 
@@ -597,14 +593,15 @@ def fee_printer_ok(item: dict) -> bool:
     """Syarat FEE PRINTER (permintaan user, 2026-12-12), inklusif:
 
     - fee/TVL 24H ≥ 5 % (data kosong berarti gugur),
-    - fee/volume − tarif dasar antara −0,1 dan +0,1 poin persentase, inklusif (data fee/volume kurang berarti gugur).
+    - fee/volume − tarif dasar ≤ +0,1 poin persentase, inklusif, tanpa batas bawah (2026-12-31, permintaan user;
+      data fee/volume kurang berarti gugur).
     Net deposit tidak lagi menjadi syarat (hanya ditampilkan). Keamanan dicek di ``evaluate_pool`` (``passing``).
     """
     fee_tvl = item.get("fee_tvl")
     if fee_tvl is None or fee_tvl < FLOW_MIN_FEE_TVL:
         return False
     excess = fee_volume_excess(item)
-    return excess is not None and FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS
+    return excess is not None and excess <= FLOW_MAX_FEE_VOLUME_EXCESS
 
 
 def short_metrics(row: dict) -> dict:
@@ -632,14 +629,14 @@ def short_fee_printer_ok(item: dict) -> bool:
     """Syarat tambahan FEE PRINTER dari listing 12 jam (permintaan user), inklusif:
 
     - fee/TVL 12 jam ≥ 2,5 % (data kosong berarti gugur),
-    - fee/volume − tarif dasar 12 jam antara −0,1 dan +0,1 poin persentase.
+    - fee/volume − tarif dasar 12 jam ≤ +0,1 poin persentase, inklusif, tanpa batas bawah (2026-12-31).
     Pool yang tidak ada di listing 12 jam gugur.
     """
     fee_tvl = short_fee_tvl(item)
     if fee_tvl is None or fee_tvl < FLOW_SHORT_MIN_FEE_TVL:
         return False
     excess = short_fee_volume_excess(item)
-    return excess is not None and FLOW_MIN_FEE_VOLUME_EXCESS <= excess <= FLOW_MAX_FEE_VOLUME_EXCESS
+    return excess is not None and excess <= FLOW_MAX_FEE_VOLUME_EXCESS
 
 
 def fee_printer_sort_key(item: dict):

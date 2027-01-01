@@ -60,7 +60,7 @@ def _filter_caption() -> str:
             "holders ≥ 1.500 · fee ≥ 0.5% · fee/TVL 24 jam ≥ 1 % · tanpa peringatan kritis token · "
             "tanpa konsentrasi/kepemilikan tunggal tinggi. "
             "Syarat lokal: TVL ≥ $5.000 · "
-            f"FEE PRINTER: fee/TVL 24 jam ≥ {pf.FLOW_MIN_FEE_TVL:g} %{_FEE_TVL_12J_TAIL} · fee/volume − tarif dasar −0,1 s/d +0,1 "
+            f"FEE PRINTER: fee/TVL 24 jam ≥ {pf.FLOW_MIN_FEE_TVL:g} %{_FEE_TVL_12J_TAIL} · fee/volume − tarif dasar ≤ +0,1 "
             f"({_JAM_BAND}).")
 
 
@@ -85,7 +85,7 @@ def _render_scan_result(result: dict) -> None:
         info_12j = "" if pf.FLOW_SHORT_RULE_ENABLED else "kolom 12 jam hanya info, tidak menyaring pool · "
         st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % (24 jam){_FEE_TVL_12J_TAIL} · "
                     f"{info_12j}"
-                    f"fee/volume − tarif dasar −0,1 s/d +0,1 ({_JAM_BAND}) · "
+                    f"fee/volume − tarif dasar ≤ +0,1 ({_JAM_BAND}) · "
                     f"urut Fee/TVL 24 jam, lalu 12 jam, terbesar dulu*")
         _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
                            accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
@@ -150,7 +150,7 @@ def _render_summary(result: dict) -> None:
 
     entries = pf.summary_table_rows(result)
     st.markdown("**:green[RINGKASAN]**")
-    st.caption(f"Pool FEE PRINTER (fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar −0,1 s/d +0,1 "
+    st.caption(f"Pool FEE PRINTER (fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar ≤ +0,1 "
                f"{_JAM_BAND}). Satu baris per pool.")
     if not entries:
         st.info("Belum ada pool yang memenuhi kriteria ringkasan.")
