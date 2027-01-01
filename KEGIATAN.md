@@ -1,5 +1,23 @@
 # Kegiatan
 
+## FEE PRINTER: tanpa batas bawah selisih fee/volume, hanya ≤ +0,1 (2026-12-31, permintaan user)
+
+- Permintaan: FEE PRINTER tidak lagi dibatasi band minus. Yang penting selisih fee/volume − tarif dasar di bawah 0,1.
+- `pool_flow.FLOW_MIN_FEE_VOLUME_EXCESS` (−0,1) dihapus. `fee_printer_ok` dan `short_fee_printer_ok` memakai `excess <= FLOW_MAX_FEE_VOLUME_EXCESS` (+0,1, inklusif). Berlaku untuk 24 jam dan 12 jam.
+- Alasan gugur (`exit_reasons`, `short_reasons_from`) hanya menyebut batas atas. SELISIH BESAR dan LAGI TRENDING tidak berubah (keduanya memakai batas atas yang sama).
+- Tafsir yang dipakai: "di bawah 0,1" dibaca inklusif (≤ +0,1), sama dengan batas inklusif sebelumnya. Belum dikonfirmasi user.
+- Teks UI (caption Scan ALL, caption FEE PRINTER, tabel) dan dokumen diperbarui.
+- Tes: `FeePrinterRuleTest`, `FeeVolumeExcessRuleTest`, `FeePrinter12hTest`, tes keluar di `test_pool_flow_history`, dan caption di `test_pool_flow_app`.
+
+## Riwayat scan manual mencatat syarat 12 jam (2026-12-31, permintaan user)
+
+- Permintaan: pool yang tidak masuk FEE PRINTER (contoh Max) tidak punya keterangan di riwayat. Alasan 12 jam harus tercatat.
+- `pool_flow.short_reasons_from` dan `short_fail_reasons`: alasan 12 jam (tidak ada di listing 12 jam, Fee/TVL 12 jam < 2,5 %, selisih 12 jam di luar ±0,1). Dipakai `exit_reasons` juga, hasilnya sama. Tidak masuk `reasons`, jadi `passes`, RINGKASAN, dan alert tidak berubah.
+- Listing 12 jam yang gagal diambil ditulis sebagai `listing 12 jam belum lengkap`, bukan `tidak ada di listing`.
+- `pool_flow_scan_log`: `short_listed` dan `short_reasons` per pool. Tabel RIWAYAT SCAN MANUAL menambah kolom `Fee/TVL 12 jam` dan `Selisih fee/volume 12 jam`. Alasan gugur memuat alasan 12 jam.
+- Catatan lama tidak punya `short_reasons` dan tampil `—`. Data live tidak bisa diambil dari sandbox, jadi alasan Max hanya bisa dilihat dari scan baru.
+- Tes: `ShortReasonLogTest` di `tests/test_pool_flow_scan_log.py`.
+
 ## Keterangan hasil scan dipindah ke paling bawah (2026-12-31, permintaan user)
 
 - Permintaan: detail hasil scan (`Listing N baris · pool dievaluasi … · ditampilkan … · dicatat …`, dan keterangan "Geser tabel ke kanan … Baris kuning = pool teratas") diletakkan paling bawah.

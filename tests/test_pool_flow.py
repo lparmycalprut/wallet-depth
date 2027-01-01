@@ -349,7 +349,7 @@ class FormatTest(unittest.TestCase):
 
 
 class FeePrinterRuleTest(unittest.TestCase):
-    """Syarat FEE PRINTER (sejak 2026-12-13): selisih fee/volume − tarif dasar antara −0,1 dan +0,1 (inklusif)."""
+    """Syarat FEE PRINTER: selisih fee/volume − tarif dasar ≤ +0,1 (inklusif; batas bawah dihapus 2026-12-31)."""
 
     def _ok(self, excess, pool="F" * 44, **kw):
         row = _fp(pool, fa=8.0, vol=2.0, **kw)
@@ -368,8 +368,10 @@ class FeePrinterRuleTest(unittest.TestCase):
     def test_selisih_tepat_minus_0_1_lolos(self):
         self.assertTrue(self._ok(-0.1))
 
-    def test_selisih_di_bawah_minus_0_1_tidak_lolos(self):
-        self.assertFalse(self._ok(-0.11))
+    def test_selisih_di_bawah_minus_0_1_tetap_lolos(self):
+        # 2026-12-31: tidak ada batas bawah. Selisih negatif berapa pun lolos.
+        self.assertTrue(self._ok(-0.11))
+        self.assertTrue(self._ok(-0.5))
 
     def test_selisih_negatif_di_dalam_band_lolos(self):
         self.assertTrue(self._ok(-0.05))
@@ -740,8 +742,10 @@ class FeeVolumeExcessRuleTest(unittest.TestCase):
     def test_selisih_di_atas_ambang_gugur(self):
         self.assertFalse(pf.fee_printer_ok(self._row_with_excess(0.11)))
 
-    def test_selisih_di_bawah_minus_ambang_gugur(self):
-        self.assertFalse(pf.fee_printer_ok(self._row_with_excess(-0.11)))
+    def test_selisih_di_bawah_minus_ambang_tetap_lolos(self):
+        # 2026-12-31: batas bawah dihapus, hanya batas atas +0,1 yang dipakai.
+        self.assertTrue(pf.fee_printer_ok(self._row_with_excess(-0.11)))
+        self.assertFalse(pf.fee_printer_ok(self._row_with_excess(0.11)))
 
     def test_selisih_minus_tepat_ambang_lolos_inklusif(self):
         self.assertTrue(pf.fee_printer_ok(self._row_with_excess(-0.1)))
@@ -910,8 +914,12 @@ class FeePrinter12hTest(unittest.TestCase):
     def test_selisih_12j_tepat_minus_0_1_lolos(self):
         self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.1))))
 
-    def test_selisih_12j_di_bawah_minus_0_1_gugur(self):
-        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.11))))
+    def test_selisih_12j_di_bawah_minus_0_1_tetap_lolos(self):
+        # 2026-12-31: tidak ada batas bawah untuk 12 jam.
+        self.assertTrue(pf.short_fee_printer_ok(self._item(self._short_row(excess=-0.11))))
+
+    def test_selisih_12j_di_atas_0_1_gugur(self):
+        self.assertFalse(pf.short_fee_printer_ok(self._item(self._short_row(excess=0.11))))
 
     def test_saklar_12j_mati_selisih_12j_di_luar_band_tetap_fee_printer(self):
         # 2026-12-29: syarat 12 jam dimatikan sementara (permintaan user). FEE PRINTER hanya cek 24 jam.

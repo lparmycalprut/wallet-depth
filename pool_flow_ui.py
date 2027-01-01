@@ -60,7 +60,7 @@ def _filter_caption() -> str:
             "holders ≥ 1.500 · fee ≥ 0.5% · fee/TVL 24 jam ≥ 1 % · tanpa peringatan kritis token · "
             "tanpa konsentrasi/kepemilikan tunggal tinggi. "
             "Syarat lokal: TVL ≥ $5.000 · "
-            f"FEE PRINTER: fee/TVL 24 jam ≥ {pf.FLOW_MIN_FEE_TVL:g} %{_FEE_TVL_12J_TAIL} · fee/volume − tarif dasar −0,1 s/d +0,1 "
+            f"FEE PRINTER: fee/TVL 24 jam ≥ {pf.FLOW_MIN_FEE_TVL:g} %{_FEE_TVL_12J_TAIL} · fee/volume − tarif dasar ≤ +0,1 "
             f"({_JAM_BAND}).")
 
 
@@ -85,7 +85,7 @@ def _render_scan_result(result: dict) -> None:
         info_12j = "" if pf.FLOW_SHORT_RULE_ENABLED else "kolom 12 jam hanya info, tidak menyaring pool · "
         st.markdown(f"*· {len(rows)} pool · fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % (24 jam){_FEE_TVL_12J_TAIL} · "
                     f"{info_12j}"
-                    f"fee/volume − tarif dasar −0,1 s/d +0,1 ({_JAM_BAND}) · "
+                    f"fee/volume − tarif dasar ≤ +0,1 ({_JAM_BAND}) · "
                     f"urut Fee/TVL 24 jam, lalu 12 jam, terbesar dulu*")
         _render_pool_table(rows, "Tidak ada pool untuk FEE PRINTER.", top_pool,
                            accent=SLOW_FEE_PRINTER_BORDER, builder=_fee_printer_table_html)
@@ -150,7 +150,7 @@ def _render_summary(result: dict) -> None:
 
     entries = pf.summary_table_rows(result)
     st.markdown("**:green[RINGKASAN]**")
-    st.caption(f"Pool FEE PRINTER (fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar −0,1 s/d +0,1 "
+    st.caption(f"Pool FEE PRINTER (fee/TVL ≥ {pf.FLOW_MIN_FEE_TVL:g} % 24 jam{_FEE_TVL_12J_CAP}, fee/volume − tarif dasar ≤ +0,1 "
                f"{_JAM_BAND}). Satu baris per pool.")
     if not entries:
         st.info("Belum ada pool yang memenuhi kriteria ringkasan.")
@@ -495,8 +495,9 @@ def manual_scan() -> dict:
 
 SCAN_LOG_HEADERS = ["Waktu (UTC)", "Timeframe", "Baris listing", "Pool dievaluasi", "FEE PRINTER",
                     "Halaman listing gagal", "Terpotong"]
-SCAN_LOG_POOL_HEADERS = ["Token / pool", "Fee/TVL 24 jam", "Selisih fee/volume − tarif", "TVL", "Holders",
-                         "Net deposit", "Lolos keamanan", "Syarat 24 jam", "FEE PRINTER", "Alasan gugur"]
+SCAN_LOG_POOL_HEADERS = ["Token / pool", "Fee/TVL 24 jam", "Selisih fee/volume − tarif", "Fee/TVL 12 jam",
+                         "Selisih fee/volume 12 jam", "TVL", "Holders", "Net deposit", "Lolos keamanan",
+                         "Syarat 24 jam", "FEE PRINTER", "Alasan gugur"]
 SCAN_LOG_BLUE = "rgba(59,130,246,.85)"
 
 
@@ -526,11 +527,14 @@ def _scan_log_pool_table_html(entry: dict) -> str:
     """Nilai tiap pool pada satu scan manual, dengan alasan gugur bila ada."""
     body = []
     for pool in entry.get("pools") or []:
-        reasons = [str(r) for r in (pool.get("reasons") or []) if r]
+        # Alasan 12 jam (``short_reasons``) ditampilkan bersama alasan 24 jam dan keamanan.
+        reasons = [str(r) for r in [*(pool.get("reasons") or []), *(pool.get("short_reasons") or [])] if r]
         cells = [
             _html.escape(f"{pool.get('symbol') or '—'} · {pool.get('pool') or ''}"),
             _html.escape(pf.fmt_pct2(pool.get("fee_tvl"))),
             _html.escape(pf.fmt_pct2(pool.get("excess"))),
+            _html.escape(pf.fmt_pct2(pool.get("short_fee_tvl"))),
+            _html.escape(pf.fmt_pct2(pool.get("short_excess"))),
             _html.escape(pf.fmt_usd(pool.get("tvl"))),
             _html.escape(pf.fmt_int(pool.get("holders"))),
             _html.escape(pf.fmt_usd(pool.get("net_deposits"))),
