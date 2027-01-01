@@ -159,3 +159,69 @@ class ShortReasonLogTest(unittest.TestCase):
         self.assertIn("Fee/TVL 12 jam", html)
         self.assertIn("Selisih fee/volume 12 jam", html)
         self.assertIn("tidak ada di listing 12 jam", html)
+
+
+class AlasanGugurTest(unittest.TestCase):
+    """Setiap pool yang tidak masuk FEE PRINTER punya alasan gugur yang jelas (permintaan user, 2026-12-31)."""
+
+    def _entry(self, rows, short_rows, rule_12h=True):
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", rule_12h):
+            result = pf.scan_pools(listing=(list(rows), [], False),
+                                   listing_short=(list(short_rows), [], False))
+            return pfl.scan_log_entry(result, source="manual")
+
+    def _by_symbol(self, entry):
+        return {p["symbol"]: p for p in entry["pools"]}
+
+    def _gugur(self, pool):
+        return [*pool["reasons"], *pool["short_reasons"]]
+
+    def test_selisih_24_jam_di_atas_batas_tercatat(self):
+        hi = _fp("H" * 44, fa=8.0, vol=2.0, symbol="HIEXC")
+        hi["fee"] = hi["volume"] * (2.0 + 0.5) / 100.0  # selisih +0,5
+        entry = self._entry([hi], mirror_short([hi])[0])
+        pool = self._by_symbol(entry)["HIEXC"]
+        self.assertFalse(pool["fee_printer"])
+        self.assertIn("selisih fee/volume − tarif +0,50 di atas batas +0,10", self._gugur(pool))
+
+    def test_fee_tvl_24_jam_rendah_tercatat(self):
+        low = _fp("L" * 44, fa=8.0, vol=2.0, symbol="LOWFTVL")
+        low["fee_tvl_ratio"] = 3.0  # di bawah 5 %
+        entry = self._entry([low], mirror_short([low])[0])
+        pool = self._by_symbol(entry)["LOWFTVL"]
+        self.assertFalse(pool["fee_printer"])
+        self.assertIn("Fee/TVL 24 jam 3,00 % di bawah 5 %", self._gugur(pool))
+
+    def test_volume_nol_tercatat(self):
+        zero = _fp("Z" * 44, fa=0.0, vol=0.0, symbol="ZEROVOL")
+        zero["volume"] = 0.0  # volume 24 jam nol: fee/volume tidak bisa dihitung
+        zero["fee"] = 0.0
+        entry = self._entry([zero], mirror_short([zero])[0])
+        pool = self._by_symbol(entry)["ZEROVOL"]
+        self.assertFalse(pool["fee_printer"])
+        self.assertIn("volume 24 jam 0, fee/volume tidak bisa dihitung", self._gugur(pool))
+
+    def test_selisih_12_jam_kosong_tercatat(self):
+        ok = _fp("K" * 44, fa=8.0, vol=2.0, symbol="NOFEE12")
+        short = mirror_short([ok])[0]
+        short[0]["fee_pct"] = None  # tarif dasar 12 jam hilang
+        entry = self._entry([ok], short)
+        pool = self._by_symbol(entry)["NOFEE12"]
+        self.assertFalse(pool["fee_printer"])
+        self.assertIn("fee/volume 12 jam atau tarif dasar 12 jam kosong", self._gugur(pool))
+
+    def test_setiap_pool_gugur_punya_alasan(self):
+        hi = _fp("H" * 44, fa=8.0, vol=2.0, symbol="HIEXC")
+        hi["fee"] = hi["volume"] * (2.0 + 0.5) / 100.0
+        low = _fp("L" * 44, fa=8.0, vol=2.0, symbol="LOWFTVL")
+        low["fee_tvl_ratio"] = 3.0
+        zero = _fp("Z" * 44, fa=0.0, vol=0.0, symbol="ZEROVOL")
+        ok = _fp("O" * 44, fa=8.0, vol=2.0, symbol="OK")
+        rows = [hi, low, zero, ok]
+        short_rows = [r for r in mirror_short(rows)[0] if r["pool_address"] != "O" * 44]  # OK tidak di listing 12 jam
+        for rule_12h in (True, False):
+            with self.subTest(rule_12h=rule_12h):
+                entry = self._entry(rows, short_rows if rule_12h else [], rule_12h)
+                for pool in entry["pools"]:
+                    if not pool["fee_printer"]:
+                        self.assertTrue(self._gugur(pool), f"{pool['symbol']} gugur tanpa alasan")

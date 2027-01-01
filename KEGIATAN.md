@@ -1,5 +1,13 @@
 # Kegiatan
 
+## Alasan gugur lengkap di riwayat scan manual (2026-12-31, permintaan user)
+
+- Masalah: di RIWAYAT SCAN MANUAL banyak pool tidak lolos FEE PRINTER tetapi kolom "Alasan gugur" kosong ("—"). Penyebabnya: `evaluate_pool` hanya mengisi `reasons` untuk keamanan, TVL, dan data kosong. Syarat Fee/TVL 24 jam dan selisih fee/volume hanya ada di `exit_reasons`, jadi tidak tercatat saat scan.
+- `pool_flow.fee_printer_24h_reasons`: satu sumber untuk alasan 24 jam. Dipakai `exit_reasons` (alasan keluar RINGKASAN) dan `pool_flow_scan_log` (riwayat scan manual). Teks alasan sama seperti sebelumnya.
+- `short_reasons_from`: selisih 12 jam kosong sekarang punya alasan (`fee/volume 12 jam atau tarif dasar 12 jam kosong`), sebelumnya pool gugur tanpa alasan.
+- Tes: `AlasanGugurTest` di `tests/test_pool_flow_scan_log.py`. Tes utama memastikan setiap pool yang tidak masuk FEE PRINTER punya minimal satu alasan, dengan 12 jam aktif dan mati.
+- Tidak mengubah `passes`, RINGKASAN, alert, atau urutan.
+
 ## FEE PRINTER: tanpa batas bawah selisih fee/volume, hanya ≤ +0,1 (2026-12-31, permintaan user)
 
 - Permintaan: FEE PRINTER tidak lagi dibatasi band minus. Yang penting selisih fee/volume − tarif dasar di bawah 0,1.
