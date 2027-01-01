@@ -2838,20 +2838,5 @@
       ]
     }
   ],
-  "summary_snapshot": {
-    "JCi8SLNM498ThkwghmASMAqRnLEVUyWv5Y6L3pGXMRWQ": {
-      "symbol": "Max",
-      "label": "FEE PRINTER",
-      "fee_tvl": 9.51989055576222,
-      "excess": 0.066946612,
-      "net": -35740.32788057299
-    },
-    "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": {
-      "symbol": "Pilly",
-      "label": "FEE PRINTER",
-      "fee_tvl": 5.656921660261335,
-      "excess": -0.025425208,
-      "net": -12428.43959594173
-    }
-  }
+  "summary_snapshot": {}
 }
