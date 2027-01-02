@@ -1,7 +1,7 @@
 {
   "version": 1,
   "best_alert": {
-    "next_no": 3597,
+    "next_no": 3598,
     "last_no": {
       "8N9bUK6zfZFmuGa4dEpeEoj9Cs4VZSxhdMCMtZALHR5z": 1470,
       "HcyYBrZVFDDVBLtLxL5C1HDJND1p86BoNA6m7MjBKE3p": 4,
@@ -81,30 +81,22 @@
       "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN": 3389,
       "6tiV1tdyyu3b5TnhwURa75uCfLCo1AnNavHSBbYzw64X": 2928,
       "8TaC7afb3WffmvW5Zsp27LC3NfSKufXaDguwyFDekj4K": 2880,
-      "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": 3596,
+      "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": 3597,
       "8J489HBdERfvnyEkMqEvUd8oBRkJoHeDVjRJVPJFYZMR": 3193,
-      "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3": 3596,
+      "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3": 3597,
       "DBRvVKtsuu4kHF7sSztGxb4wJ6QtEU1QyVpciA8gnKE4": 3395,
       "52Q6ZAHAsTpaSmmbeJccsQqL5dNwS1hcT99fBydKBmw4": 3386,
       "37LDSTY5gX2bz1FMiRJpiK513o6e2aj73f6henwvFj8o": 3408,
-      "2GfkbMUwoLR9htJHb3zsQVHt965NkypUcGKgEokNpcHY": 3596,
+      "2GfkbMUwoLR9htJHb3zsQVHt965NkypUcGKgEokNpcHY": 3597,
       "BwFJ8E8VvWm35Q1gupVHevJUHAHt3qeMJpa8njAYW5YY": 3447,
-      "JCi8SLNM498ThkwghmASMAqRnLEVUyWv5Y6L3pGXMRWQ": 3596,
+      "JCi8SLNM498ThkwghmASMAqRnLEVUyWv5Y6L3pGXMRWQ": 3597,
       "BLzXM35cc2RbhdkyMnhhfedyEWZ5vBoN36T2QMXXPCH9": 3550,
       "HQzhuToTruMUCU9s9Y3FCujgZzKKGruuC53VCZv9sdXh": 3547,
       "7SAbbAwb2kiHmu2wtJY41KKZkzjAoBAcrzfeSYghKMSg": 3534,
-      "2aeCsNt6FhJ1cshWmcWo9iSAKMVPpqSaDz546QRmfqcn": 3596
+      "2aeCsNt6FhJ1cshWmcWo9iSAKMVPpqSaDz546QRmfqcn": 3597
     }
   },
   "alerts": [
-    {
-      "no": 3297,
-      "kind": "summary",
-      "at": "2026-12-29T23:22:19Z",
-      "pools": [
-        "DoDVVWc1V2DfimaYzFwrVcRpixrACC17zC2XzUEsvfJN"
-      ]
-    },
     {
       "no": 3298,
       "kind": "summary",
@@ -2908,43 +2900,55 @@
         "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq",
         "JCi8SLNM498ThkwghmASMAqRnLEVUyWv5Y6L3pGXMRWQ"
       ]
+    },
+    {
+      "no": 3597,
+      "kind": "summary",
+      "at": "2027-01-02T04:52:18Z",
+      "pools": [
+        "2aeCsNt6FhJ1cshWmcWo9iSAKMVPpqSaDz546QRmfqcn",
+        "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3",
+        "2GfkbMUwoLR9htJHb3zsQVHt965NkypUcGKgEokNpcHY",
+        "JCi8SLNM498ThkwghmASMAqRnLEVUyWv5Y6L3pGXMRWQ",
+        "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq"
+      ]
     }
   ],
   "summary_snapshot": {
     "2aeCsNt6FhJ1cshWmcWo9iSAKMVPpqSaDz546QRmfqcn": {
       "symbol": "SIR",
       "label": "FEE PRINTER",
-      "fee_tvl": 10.514043845996197,
-      "excess": 0.01466041,
-      "net": 211360.31361714564
+      "fee_tvl": 10.498406915058176,
+      "excess": 0.013097451,
+      "net": 213492.31619454268
     },
     "9yYfAV1PL1KC8aHLpkqxtaTw3j1iFaCXq6Grur2tKLQ3": {
       "symbol": "Snape",
       "label": "FEE PRINTER",
-      "fee_tvl": 10.361049238622869,
-      "excess": -0.015872104,
-      "net": -62367.7704466288
+      "fee_tvl": 10.006869807369975,
+      "excess": -0.033923967,
+      "net": -85277.0689248821
     },
     "2GfkbMUwoLR9htJHb3zsQVHt965NkypUcGKgEokNpcHY": {
       "symbol": "Max",
       "label": "FEE PRINTER",
-      "fee_tvl": 8.241689249877512,
-      "excess": -0.095776547,
-      "net": -80717.15808393946
-    },
-    "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": {
-      "symbol": "Pilly",
-      "label": "FEE PRINTER",
-      "fee_tvl": 7.206896457968033,
-      "excess": 0.074321159,
-      "net": -36123.723564191256
+      "fee_tvl": 8.1160091050527,
+      "excess": -0.094804807,
+      "net": -88968.3402497496
     },
     "JCi8SLNM498ThkwghmASMAqRnLEVUyWv5Y6L3pGXMRWQ": {
       "symbol": "Max",
       "label": "FEE PRINTER",
-      "fee_tvl": 7.191541354072186,
-      "excess": 0.039616423,
-      "net": 35647.23285551753
+      "fee_tvl": 7.184851635620718,
+      "excess": 0.04054826,
+      "net": 35152.414916633454
+    },
+    "AagVG9jjZHPa9pec76zZj5it7DTfoUmKUF8sjvXMteoq": {
+      "symbol": "Pilly",
+      "label": "FEE PRINTER",
+      "fee_tvl": 7.134102717002534,
+      "excess": 0.078424699,
+      "net": -36215.73982561377
     }
   }
 }
