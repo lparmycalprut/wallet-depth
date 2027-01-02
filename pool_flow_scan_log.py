@@ -22,6 +22,7 @@ def _pool_entry(item: dict, fee_printer_pools: set) -> dict:
     short = item.get("short") or None
     return {
         "pool": item.get("pool"),
+        "mint": item.get("mint") or "",  # koin (token dasar) untuk penyaringan tampilan: satu pool per koin
         "symbol": item.get("symbol") or "",
         "fee_tier": item.get("fee_tier"),
         "fee_tvl": item.get("fee_tvl"),

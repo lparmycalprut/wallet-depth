@@ -527,11 +527,24 @@ def _yes_no(flag) -> str:
     return "ya" if flag else "tidak"
 
 
+def _scan_log_fee_printer_names(entry: dict) -> list:
+    """Nama FEE PRINTER pada satu scan: satu pool per koin (Fee/TVL 24 jam tertinggi).
+
+    Catatan lama tanpa ``pools`` memakai daftar tersimpan apa adanya. Catatan lama tanpa ``mint`` tidak disaring.
+    """
+    if entry.get("pools"):
+        pools = [pool for pool in entry["pools"] if pool.get("fee_printer")]
+        names = [str(pool.get("symbol") or "") for pool in pf.best_per_token(pools)]
+    else:
+        names = [str(s or "") for s in (entry.get("fee_printer") or [])]
+    return [name for name in names if name]
+
+
 def _scan_log_table_html(entries: list, selected: int) -> str:
     """Tabel catatan scan manual: satu baris per scan, terbaru dulu. Baris terpilih ditebalkan."""
     body = []
     for index, entry in enumerate(entries):
-        fee_printer = [str(s) for s in (entry.get("fee_printer") or []) if s]
+        fee_printer = _scan_log_fee_printer_names(entry)
         cells = [
             _html.escape(str(entry.get("at") or "—")),
             _html.escape(str(entry.get("timeframe") or "—")),
@@ -548,7 +561,8 @@ def _scan_log_table_html(entries: list, selected: int) -> str:
 def _scan_log_pool_table_html(entry: dict) -> str:
     """Nilai tiap pool pada satu scan manual, dengan alasan gugur bila ada."""
     body = []
-    for pool in entry.get("pools") or []:
+    # Satu pool per koin: yang Fee/TVL 24 jam tertinggi (permintaan user, 2026-12-31). Hanya tampilan.
+    for pool in pf.best_per_token(entry.get("pools") or []):
         # Alasan 12 jam (``short_reasons``) ditampilkan bersama alasan 24 jam dan keamanan.
         reasons = [str(r) for r in [*(pool.get("reasons") or []), *(pool.get("short_reasons") or [])] if r]
         cells = [
@@ -583,14 +597,16 @@ def _render_manual_log() -> None:
                 f"<style>{_COPY_CSS}</style></head><body>"
                 f"{_scan_log_table_html(entries, selected=0)}</body></html>")
     st.iframe(document, height="content", width="stretch")
-    labels = [f"{e.get('at') or '—'} · {len(e.get('fee_printer') or [])} FEE PRINTER" for e in entries]
+    labels = [f"{e.get('at') or '—'} · {len(_scan_log_fee_printer_names(e))} FEE PRINTER" for e in entries]
     index = st.selectbox("Pilih scan untuk melihat nilai tiap pool", range(len(entries)),
                          format_func=lambda i: labels[i], key="pool_flow_log_pick")
     chosen = entries[index]
     if not chosen.get("pools"):
         st.info("Scan ini tidak memuat pool.")
         return
-    st.caption("Baris biru = FEE PRINTER pada scan ini. Alasan gugur memakai aturan yang berlaku saat scan dijalankan.")
+    hidden = len(chosen.get("pools") or []) - len(pf.best_per_token(chosen.get("pools") or []))
+    note = f" {hidden} pool disembunyikan karena koinnya sama dengan pool Fee/TVL lebih tinggi." if hidden else ""
+    st.caption("Baris biru = FEE PRINTER pada scan ini. Alasan gugur memakai aturan yang berlaku saat scan dijalankan." + note)
     document = ("<!doctype html><html><head><meta charset=\"utf-8\">"
                 f"<style>{_COPY_CSS}</style></head><body>"
                 f"{_scan_log_pool_table_html(chosen)}</body></html>")
