@@ -1,5 +1,13 @@
 # Kegiatan
 
+## Satu pool per koin di tabel hasil scan (2026-12-31, permintaan user)
+
+- Permintaan: jika hasil scan memuat beberapa pool dengan koin yang sama, hanya tampilkan yang Fee/TVL tertinggi.
+- `pool_flow.best_per_token`: kunci koin = mint token dasar (`mint`), bukan simbol. Pilih Fee/TVL 24 jam tertinggi, seri ke yang lebih dulu. Urutan asal dipertahankan. Baris tanpa mint tidak disaring.
+- Diterapkan per tabel di halaman: RINGKASAN, FEE PRINTER, SELISIH BESAR, dan LAGI TRENDING. Hitungan di judul expander ikut.
+- Tidak berubah: alert Telegram, riwayat RINGKASAN, catatan scan manual, dan hasil scan (`passing`). Ini hanya penyaringan tampilan.
+- Tes: `BestPerTokenTest` (`tests/test_pool_flow.py`) dan `test_satu_pool_per_koin_fee_tvl_tertinggi` (`tests/test_pool_flow_app.py`).
+
 ## Tombol Filter 12 jam di Scan ALL (2026-12-31, permintaan user)
 
 - Permintaan: tombol on/off untuk filter 12 jam. Mati = scan hanya fokus listing 24 jam.

@@ -700,6 +700,28 @@ def summary_table_rows(result: dict) -> list:
     return [(row, SUMMARY_LABEL) for row in fee_printer_rows(result.get("passing") or [])]
 
 
+def best_per_token(items: list, row_of=lambda item: item) -> list:
+    """Satu pool per koin (mint token dasar): yang Fee/TVL 24 jam tertinggi (permintaan user, 2026-12-31).
+
+    Hanya untuk tampilan. Urutan asal dipertahankan; seri dimenangkan yang lebih dulu. Baris tanpa mint tidak disaring.
+    ``row_of`` = cara mengambil data pool dari item (mis. item tuple (row, label)).
+    """
+    def rank(item) -> float:
+        fee_tvl = row_of(item).get("fee_tvl")
+        return float("-inf") if fee_tvl is None else fee_tvl
+
+    best: dict = {}
+    for item in items:
+        mint = row_of(item).get("mint")
+        if not mint:
+            continue
+        current = best.get(mint)
+        if current is None or rank(item) > rank(current):
+            best[mint] = item
+    kept = {id(item) for item in best.values()}
+    return [item for item in items if not row_of(item).get("mint") or id(item) in kept]
+
+
 def excess_rows(result: dict) -> list:
     """Tabel SELISIH BESAR di halaman: pool dengan fee/volume − tarif dasar di atas +0,1 (hanya positif).
 

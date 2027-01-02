@@ -88,7 +88,7 @@ def _render_scan_result(result: dict) -> None:
         st.info("Tidak ada pool dari listing.")
         _render_scan_details(result, passing)
         return
-    rows = pf.fee_printer_rows(passing)
+    rows = pf.best_per_token(pf.fee_printer_rows(passing))
     top = pf.most_crowded(result)
     top_pool = top["pool"] if top else None
     short_on = pf.short_rule_of(result)  # syarat 12 jam berlaku untuk scan ini (tombol Filter 12 jam)
@@ -164,7 +164,7 @@ def _summary_table_html(entries: list, short_on: bool | None = None) -> str:
 def _render_summary(result: dict) -> None:
     import streamlit as st
 
-    entries = pf.summary_table_rows(result)
+    entries = pf.best_per_token(pf.summary_table_rows(result), row_of=lambda entry: entry[0])
     short_on = pf.short_rule_of(result)
     jam, cap, _tail = _rule_parts(short_on)
     st.markdown("**:green[RINGKASAN]**")
@@ -205,7 +205,7 @@ def _excess_table_html(entries: list) -> str:
 def _render_excess(result: dict) -> None:
     import streamlit as st
 
-    entries = pf.excess_rows(result)
+    entries = pf.best_per_token(pf.excess_rows(result))
     st.caption("Pool dengan fee/volume − tarif dasar di atas +0,1 (hanya selisih positif). Tabel terpisah: "
                "tidak masuk RINGKASAN maupun alert Telegram. Pool yang kena blokir keamanan tidak ditampilkan. "
                "Urut selisih terbesar dulu.")
@@ -247,7 +247,7 @@ def _trending_table_html(entries: list) -> str:
 def _render_trending(result: dict) -> None:
     import streamlit as st
 
-    entries = result.get("trending") or []
+    entries = pf.best_per_token(result.get("trending") or [])
     st.caption("Pool SELISIH BESAR dengan Fee/TVL 24 jam minimal 10 % dan selisih fee/volume − tarif dasar minimal +0,5 "
                "pada 30 menit, 1 jam, dan 4 jam "
                "(ketiganya wajib). Syarat lain sama dengan SELISIH BESAR. Tabel terpisah; tidak masuk RINGKASAN "
@@ -616,9 +616,9 @@ def render_pool_flow_page() -> None:
         else:
             # Setiap tabel dibungkus dropdown yang tertutup saat dimuat (permintaan user, 2026-12-31).
             _render_summary(result)  # RINGKASAN tidak dibuat dropdown (permintaan user, 2026-12-31)
-            with st.expander(f"SELISIH BESAR 24H · {len(pf.excess_rows(result))} pool", expanded=False):
+            with st.expander(f"SELISIH BESAR 24H · {len(pf.best_per_token(pf.excess_rows(result)))} pool", expanded=False):
                 _render_excess(result)
-            with st.expander(f"LAGI TRENDING Timeframe Kecil · {len(result.get('trending') or [])} pool",
+            with st.expander(f"LAGI TRENDING Timeframe Kecil · {len(pf.best_per_token(result.get('trending') or []))} pool",
                              expanded=False):
                 _render_trending(result)
             _render_scan_result(result)

@@ -1012,3 +1012,34 @@ class FilterDuaBelasJamTest(unittest.TestCase):
             on = pf.scan_pools(listing=([row], [], False), listing_short=([], [], False), short_rule=True)
         self.assertEqual(len(pf.fee_printer_rows(off["passing"])), 1)
         self.assertEqual(pf.fee_printer_rows(on["passing"]), [])  # tidak ada di listing 12 jam → gugur
+
+
+class BestPerTokenTest(unittest.TestCase):
+    """Satu pool per koin di tampilan: yang Fee/TVL 24 jam tertinggi (permintaan user, 2026-12-31)."""
+
+    def test_pilih_fee_tvl_tertinggi_dan_urutan_dipertahankan(self):
+        items = [
+            {"pool": "a", "mint": "M", "fee_tvl": 6.0},
+            {"pool": "x", "mint": "X", "fee_tvl": 7.0},
+            {"pool": "b", "mint": "M", "fee_tvl": 9.0},
+            {"pool": "c", "mint": "", "fee_tvl": 8.0},   # tanpa mint: tidak disaring
+            {"pool": "d", "mint": "M", "fee_tvl": 9.0},  # seri: yang lebih dulu menang
+        ]
+        self.assertEqual([i["pool"] for i in pf.best_per_token(items)], ["x", "b", "c"])
+
+    def test_fee_tvl_kosong_kalah(self):
+        items = [{"pool": "a", "mint": "M", "fee_tvl": None}, {"pool": "b", "mint": "M", "fee_tvl": 5.0}]
+        self.assertEqual([i["pool"] for i in pf.best_per_token(items)], ["b"])
+
+    def test_bisa_untuk_item_tuple_riwayat_ringkasan(self):
+        entries = [({"pool": "a", "mint": "M", "fee_tvl": 6.0}, "FEE PRINTER"),
+                   ({"pool": "b", "mint": "M", "fee_tvl": 9.0}, "FEE PRINTER")]
+        kept = pf.best_per_token(entries, row_of=lambda entry: entry[0])
+        self.assertEqual([row["pool"] for row, _ in kept], ["b"])
+
+    def test_tidak_mengubah_data_scan(self):
+        # Penyaringan hanya untuk tampilan: daftar lolos (dan riwayat) tetap memuat semua pool.
+        result = pf.scan_pools(listing=([_fp("A" * 44, fa=8.0, vol=2.0, symbol="C", mint="M" * 44),
+                                          _fp("B" * 44, fa=8.0, vol=2.0, symbol="C", mint="M" * 44)], [], False),
+                               short_rule=False)
+        self.assertEqual(len(pf.fee_printer_rows(result["passing"])), 2)
