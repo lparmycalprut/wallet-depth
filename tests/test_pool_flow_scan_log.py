@@ -228,3 +228,47 @@ class AlasanGugurTest(unittest.TestCase):
                 for pool in entry["pools"]:
                     if not pool["fee_printer"]:
                         self.assertTrue(self._gugur(pool), f"{pool['symbol']} gugur tanpa alasan")
+
+
+class RiwayatSatuPoolPerKoinTest(unittest.TestCase):
+    """Riwayat scan manual hanya menampilkan satu pool per koin, Fee/TVL 24 jam tertinggi (permintaan user, 2026-01-02).
+
+    Hanya tampilan: catatan tersimpan tetap lengkap.
+    """
+
+    def _entry(self, rows):
+        with mock.patch.object(pf, "FLOW_SHORT_RULE_ENABLED", False):
+            result = pf.scan_pools(listing=(list(rows), [], False), short_rule=False)
+        return pfl.scan_log_entry(result, source="manual")
+
+    def _pool(self, pool, fee_tvl, mint):
+        row = _fp(pool, fa=8.0, vol=2.0, net=25_000.0, symbol="COIN", mint=mint)
+        row["fee_tvl_ratio"] = fee_tvl
+        return row
+
+    def test_catatan_menyimpan_mint_pool(self):
+        entry = self._entry([ALPHA])
+        self.assertEqual(entry["pools"][0]["mint"], "A" * 44)
+
+    def test_tabel_pool_menyembunyikan_koin_sama_yang_fee_tvl_lebih_rendah(self):
+        entry = self._entry([self._pool("P" * 44, 6.0, "M" * 44), self._pool("Q" * 44, 9.0, "M" * 44)])
+        html = ui._scan_log_pool_table_html(entry)
+        self.assertIn("Q" * 44, html)
+        self.assertNotIn("P" * 44, html)
+        self.assertEqual(len(entry["pools"]), 2)  # data tersimpan tetap dua
+
+    def test_kolom_fee_printer_satu_nama_per_koin(self):
+        entry = self._entry([self._pool("P" * 44, 6.0, "M" * 44), self._pool("Q" * 44, 9.0, "M" * 44)])
+        self.assertEqual(entry["fee_printer"], ["COIN", "COIN"])  # catatan asli tidak diubah
+        self.assertEqual(ui._scan_log_fee_printer_names(entry), ["COIN"])
+        self.assertIn(">COIN<", ui._scan_log_table_html([entry], selected=0))
+
+    def test_catatan_lama_tanpa_mint_tidak_disaring(self):
+        entry = self._entry([self._pool("P" * 44, 6.0, "M" * 44), self._pool("Q" * 44, 9.0, "M" * 44)])
+        for pool in entry["pools"]:
+            pool.pop("mint")
+        self.assertEqual(len(ui._scan_log_fee_printer_names(entry)), 2)
+        self.assertEqual(ui._scan_log_pool_table_html(entry).count("<tr"), 3)  # header + 2 baris
+
+    def test_catatan_lama_tanpa_pools_memakai_daftar_tersimpan(self):
+        self.assertEqual(ui._scan_log_fee_printer_names({"fee_printer": ["X", "", "Y"]}), ["X", "Y"])

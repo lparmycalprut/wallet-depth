@@ -228,6 +228,23 @@ class AppMainTest(unittest.TestCase):
         self.assertNotIn("Fee/TVL 12 jam", summary.split("<thead>", 1)[1].split("</thead>", 1)[0])
         self.assertIn(FEE_A["pool_address"], summary)  # pool yang lolos 24 jam tetap tampil
 
+    def test_satu_pool_per_koin_fee_tvl_tertinggi(self):
+        low = _fp("P" * 44, fa=8.0, vol=2.0, symbol="COIN", mint="M" * 44)
+        low["fee_tvl_ratio"] = 6.0
+        high = _fp("Q" * 44, fa=8.0, vol=2.0, symbol="COIN", mint="M" * 44)
+        high["fee_tvl_ratio"] = 9.0
+        with mock.patch.object(pf, "fetch_listing", side_effect=lambda *a, **k: ([low, high], [], False)):
+            at = self._app()
+            next(b for b in at.button if b.label == "SCAN ALL").click().run()
+        self.assertFalse(at.exception)
+        # Tabel hasil saja (RINGKASAN dan FEE PRINTER). Riwayat scan manual tetap mencatat semua pool.
+        log_markers = ("Waktu (UTC)", "Alasan gugur")  # tabel riwayat scan manual
+        tables = [str(n.proto.srcdoc) for n in at.get("iframe")
+                  if not any(marker in str(n.proto.srcdoc) for marker in log_markers)]
+        body = "\n".join(tables)
+        self.assertIn("Q" * 44, body)     # Fee/TVL 9 %: tampil
+        self.assertNotIn("P" * 44, body)  # Fee/TVL 6 %: koin yang sama, disembunyikan
+
     def test_peringatan_listing_terpotong_muncul_hanya_bila_terpotong(self):
         at = self._app()
         with mock.patch.object(pf, "fetch_listing", side_effect=lambda *a, **k: (LISTING, [], True)):
